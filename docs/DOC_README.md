@@ -22,7 +22,7 @@ dong-phong-logistics/
 │   ├── COMMAND_README.md             # Cài đặt, build, chạy, backup, deploy
 │   ├── DOC_README.md                 # Tài liệu kỹ thuật này
 │   ├── PHAN_CONG.md                  # Phân công ban đầu của nhóm
-│   └── THANH_VIEN_2.md               # Tài liệu thao tác nghiệp vụ
+│   └── KICH_BAN_DEMO.md               # Tài liệu thao tác nghiệp vụ
 └── erpnext-local/
     ├── apps-v16.json                 # Danh sách app build vào image v16
     ├── local-v16.yaml                # Docker Compose override v16 (kèm OSRM & Optimizer)
@@ -143,9 +143,9 @@ Các method dùng bằng `frappe.call` hoặc `/api/method/<dotted.path>`. Endpo
 | `dp_dispatch.maintenance.send_vehicle_log_for_review` | Tài xế gửi Vehicle Log để duyệt. |
 | `dp_dispatch.maintenance.review_vehicle_log` | Admin/Fleet Manager duyệt, trả sửa hoặc từ chối; ghi lý do cho trả/từ chối. |
 | `dp_dispatch.permissions.assign_driver_role` | System Manager kiểm tra liên kết Driver–Employee–User và gán role DP Driver. |
-| `dp_dispatch.planning.request_optimization` | Kích hoạt tối ưu hóa lộ trình xe cho Transport Plan qua engine OSRM & OR-Tools. |
-| `dp_dispatch.planning.approve_transport_plan` | Duyệt kế hoạch vận chuyển, sinh và Submit các Delivery Trip tương ứng. |
-| `dp_dispatch.planning.reject_transport_plan` | Từ chối kế hoạch vận chuyển với lý do bắt buộc. |
+| `dp_dispatch.planning.request_plan` | Kích hoạt tối ưu hóa lộ trình xe cho Transport Plan qua engine OSRM & OR-Tools. |
+| `dp_dispatch.planning.approve_plan` | Duyệt kế hoạch vận chuyển, sinh và Submit các Delivery Trip tương ứng. |
+| `dp_dispatch.planning.reject_plan` | Từ chối kế hoạch vận chuyển với lý do bắt buộc. |
 | `dp_dispatch.accounting.make_sales_invoice_for_trip` | Tạo hóa đơn bán hàng / cước vận chuyển (Sales Invoice) từ chuyến đã duyệt hoàn tất. |
 | `dp_dispatch.accounting.record_delivery_payment` | Hạch toán phiếu thu cước (Payment Entry) từ xác nhận giao hàng / cước tài xế thu. |
 
