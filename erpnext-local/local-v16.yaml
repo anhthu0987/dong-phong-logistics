@@ -57,7 +57,7 @@ services:
 
   osrm:
     image: ghcr.io/project-osrm/osrm-backend:v5.27.1
-    command: osrm-routed --algorithm mld --max-table-size 100 /data/vietnam.osrm
+    command: osrm-routed --algorithm mld --max-table-size 100 /data/${OSRM_DATASET:-hcm-region}.osrm
     volumes:
       - ../osrm-data:/data:ro
     restart: unless-stopped

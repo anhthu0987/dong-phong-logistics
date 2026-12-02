@@ -1,0 +1,10 @@
+{
+ "doctype": "Page",
+ "name": "dispatch-monitor",
+ "page_name": "dispatch-monitor",
+ "module": "DP Dispatch",
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "Giám sát điều phối",
+ "roles": [{"role": "System Manager"}, {"role": "Fleet Manager"}]
+}

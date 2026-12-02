@@ -21,7 +21,7 @@ def fail(message):
 
 def lock_source(doctype, name):
     # Doctype is always an internal constant, never an API argument.
-    if doctype not in ('Delivery Order', 'Delivery Confirmation', 'Vehicle Log', 'Sales Invoice'):
+    if doctype not in ('Delivery Order', 'Delivery Trip', 'Delivery Confirmation', 'Vehicle Log', 'Sales Invoice'):
         raise ValueError(doctype)
     frappe.db.sql(f'SELECT name FROM `tab{doctype}` WHERE name=%s FOR UPDATE', name)
     return frappe.get_doc(doctype, name)

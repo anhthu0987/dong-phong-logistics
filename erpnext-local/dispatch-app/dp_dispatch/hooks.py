@@ -102,5 +102,6 @@ doc_events['Expense Claim'] = {'validate': 'dp_dispatch.accounting.validate_expe
                                'before_submit': 'dp_dispatch.accounting.validate_expense_claim'}
 
 doctype_js['Transport Plan'] = 'public/js/transport_plan.js'
+doctype_js['Address'] = 'public/js/address_coordinates.js'
 doc_events['Transport Plan'] = {'validate': 'dp_dispatch.planning.validate_plan'}
 doc_events['Delivery Trip']['before_submit'] = ['dp_dispatch.planning.require_plan', 'dp_dispatch.validation.validate_trip']

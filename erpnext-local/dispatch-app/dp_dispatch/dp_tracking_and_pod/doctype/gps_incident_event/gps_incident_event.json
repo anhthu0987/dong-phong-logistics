@@ -1,0 +1,38 @@
+{
+  "doctype": "DocType",
+  "name": "GPS Incident Event",
+  "module": "DP Tracking and POD",
+  "fields": [
+    {
+      "fieldname": "occurred_at",
+      "label": "Thời gian",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "actor",
+      "label": "Người thực hiện",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "User",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "action",
+      "label": "Thao tác",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "note",
+      "label": "Ghi chú",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "in_list_view": 1
+    }
+  ],
+  "istable": 1,
+  "permissions": []
+}

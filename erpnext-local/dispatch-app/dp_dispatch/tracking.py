@@ -1,8 +1,10 @@
 """Trip-scoped tracking; operational mutations stay in completion/confirmation."""
+import json
 import frappe
 from frappe.utils import cint, flt
 
 from dp_dispatch.permissions import driver_for_user, is_driver
+from dp_dispatch.coordinates import valid_pair
 
 
 def require_reader():
@@ -40,15 +42,18 @@ def list_trips(vehicle=None, active_only=0):
         order_by='departure_time desc', limit_page_length=500)
 
 
-def coordinates(stop):
+def coordinates(stop, planned_point=None):
     lat, lng = stop.get('lat'), stop.get('lng')
+    if planned_point is not None:
+        lat, lng = planned_point.get('lat'), planned_point.get('lng')
+        return (float(lat), float(lng)) if valid_pair(lat, lng) else (None, None)
     # ERPNext uses 0/0 for a stop with no coordinates. Address is an optional fallback.
     if not lat and not lng and stop.get('address'):
         point = frappe.db.get_value('Address', stop.address,
             ['custom_latitude', 'custom_longitude'], as_dict=True)
         if point:
             lat, lng = point.custom_latitude, point.custom_longitude
-    if lat is None or lng is None or (not lat and not lng):
+    if not valid_pair(lat, lng):
         return None, None
     return flt(lat), flt(lng)
 
@@ -59,8 +64,17 @@ def get_trip_tracking(delivery_trip):
     from dp_dispatch.completion import get_stop_board
     board = {row['stop']: row for row in get_stop_board(doc.name)}
     stops = []
+    planned_orders = {}
+    if doc.get('custom_transport_plan'):
+        raw = frappe.db.get_value('Transport Plan', doc.custom_transport_plan, 'snapshot')
+        try:
+            planned_orders = {o['name']: o for o in json.loads(raw or '{}').get('orders', [])}
+        except (ValueError, TypeError, KeyError):
+            pass
     for stop in sorted(doc.delivery_stops, key=lambda row: row.idx):
-        lat, lng = coordinates(stop)
+        kind = {'Pickup': 'pickup', 'Delivery': 'delivery'}.get(stop.get('custom_stop_type'))
+        point = planned_orders.get(stop.get('custom_delivery_order'), {}).get(kind)
+        lat, lng = coordinates(stop, point)
         row = board[stop.name]
         row.update(name=stop.name, idx=stop.idx, lat=lat, lng=lng,
             confirmations=frappe.get_all('Delivery Confirmation',
@@ -68,11 +82,12 @@ def get_trip_tracking(delivery_trip):
                 fields=['name', 'docstatus'], order_by='creation desc'))
         stops.append(row)
     from dp_dispatch.dp_dispatch.api.gps_redis import latest_for_trip
+    from dp_dispatch.dp_tracking_and_pod.monitor import read_status
     return {'trip': {key: doc.get(key) for key in (
         'name', 'vehicle', 'driver', 'driver_name', 'status', 'docstatus',
         'custom_completion_status', 'custom_started_at', 'custom_completed_at',
         'custom_onboard_quantity', 'custom_onboard_weight_kg', 'custom_origin_lat', 'custom_origin_lng', 'custom_transport_plan', 'custom_planned_route')},
-        'stops': stops, 'position': latest_for_trip(doc.name, doc.vehicle)}
+        'stops': stops, 'position': latest_for_trip(doc.name, doc.vehicle), 'monitoring': read_status(doc)}
 
 
 def gps_log_query(user=None):

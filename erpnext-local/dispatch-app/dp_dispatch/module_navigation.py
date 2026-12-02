@@ -62,6 +62,9 @@ def _workspace(name, title, module, groups, sequence):
 def install_workspaces():
     def links_for(name, doctypes):
         links = [(label, dt, 'DocType') for label, dt in doctypes]
+        if name == 'DP Transport Planning':
+            links += [('Giám sát điều phối', 'dispatch-monitor', 'Page')]
+            links += [('Lịch sử xử lý cảnh báo', 'GPS Incident', 'DocType')]
         if name == 'DP Tracking and POD':
             links += [('Bản đồ theo chuyến', 'fleet-map', 'Page'), ('Lịch trình tài xế', 'driver-gps', 'Page')]
         if name == 'DP Accounts':

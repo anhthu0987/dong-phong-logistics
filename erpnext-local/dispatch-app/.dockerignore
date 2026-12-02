@@ -4,3 +4,5 @@
 **/gps_config.json
 **/.env
 **/*.egg-info
+**/*.sqlite3
+**/*.sqlite3-journal

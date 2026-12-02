@@ -42,6 +42,22 @@ def doc(**kwargs):
     return D(get_doc_before_save=lambda: None, **kwargs)
 
 
+class TripSourceLockTests(unittest.TestCase):
+    def test_trip_cancel_locks_source_and_keeps_invoice_guard(self):
+        trip = D(doctype='Delivery Trip', name='T1')
+        calls = []
+        with patch.dict(fake.db, {'sql': lambda *args: calls.append(args)}), \
+             patch.object(fake, 'get_doc', return_value=trip, create=True), \
+             patch.object(accounting, 'existing', return_value=None):
+            accounting.guard_source_cancel(trip)
+        self.assertIn('`tabDelivery Trip`', calls[0][0])
+        with patch.dict(fake.db, {'sql': lambda *args: None}), \
+             patch.object(fake, 'get_doc', return_value=trip, create=True), \
+             patch.object(accounting, 'existing', return_value='INV1'):
+            with self.assertRaises(ValidationError):
+                accounting.guard_source_cancel(trip)
+
+
 class CollectionTests(unittest.TestCase):
     def test_credit_may_finish_unpaid_or_partially_paid(self):
         self.assertFalse(collection_required({'custom_payment_policy': 'Credit'}))
