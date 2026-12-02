@@ -6,7 +6,7 @@ Repository cho ứng dụng Frappe `dp_dispatch` và môi trường ERPNext v16 
 
 ## 🌐 Đường dẫn truy cập trực tiếp (Tailscale Funnel)
 
-Hệ thống đang hoạt động và được public qua đường dẫn cố định vĩnh viễn:
+Có thể truy cập ERPNext từ xa khi máy chủ đang bật, bộ container ERPNext v16 đang chạy và Tailscale Funnel đang chuyển tiếp tới cổng 8086.
 👉 **[https://admin-pc.taild66954.ts.net/](https://admin-pc.taild66954.ts.net/)**
 - Có chứng chỉ bảo mật HTTPS chính thức.
 - Truy cập từ mọi thiết bị (máy tính, điện thoại, mạng ngoài quán cafe...).
@@ -16,6 +16,7 @@ Hệ thống đang hoạt động và được public qua đường dẫn cố �
 
 ## 📚 Tài liệu bắt đầu nhanh
 
+- [Kịch bản demo hai đơn bằng xe 300 kg](docs/KICH_BAN_DEMO.md)
 - **[TAI_KHOAN_VA_HUONG_DAN](TAI_KHOAN_VA_HUONG_DAN.md)**: Hướng dẫn đăng nhập, tài khoản Admin/Tài xế và các bước thực hành quy trình giao vận thực tế.
 - **[MODULE_MAPPING](docs/MODULE_MAPPING.md)**: Kiến trúc 6 phân hệ cốt lõi: Tái sử dụng (Reuse), Mở rộng (Customize) và Viết mới (Build new).
 - **[DOC_README](docs/DOC_README.md)**: Kiến trúc app, cấu trúc thư mục, DocType/schema, luồng nghiệp vụ, validation và API.
@@ -24,7 +25,6 @@ Hệ thống đang hoạt động và được public qua đường dẫn cố �
 - **[GPS_INTEGRATION](docs/GPS_INTEGRATION.md)**: Giám sát GPS thời gian thực qua Socket.IO và bản đồ Fleet Map.
 - **[COMMAND_README](docs/COMMAND_README.md)**: Tổng hợp file YAML/JSON cấu hình Docker, lệnh PowerShell, init site, build, chạy, backup và deploy.
 - **[Phân công nhóm](docs/PHAN_CONG.md)**: Phạm vi ban đầu của các thành viên.
-- **[Thành viên 2 – hướng dẫn vận hành](docs/THANH_VIEN_2.md)**: Hướng dẫn demo, quy trình giao hàng, duyệt chi phí và vận hành.
 
 ---
 

@@ -17,11 +17,9 @@ một điểm giao và có thể thêm điểm trả người gửi sau giao; ch
 1. Submit Quotation, ghi nhận khách đồng ý, dùng chức năng tạo Delivery Order.
 2. Nhập người gửi/nhận, địa chỉ, khối lượng mỗi đơn vị, khung giờ lấy/giao và
    thời gian phục vụ; Submit đơn. Hai Address liên kết được tạo tự động.
-3. Tạo Delivery Trip, chọn xe/tài xế, thời gian xuất phát/kết thúc. Dùng nút
-   **Thêm đơn lấy–giao** để thêm hai điểm. Chỉnh thứ tự và thời gian đến dự kiến.
-4. Nếu có dự kiến xử lý hàng trả, thêm điểm `Return` cùng đơn và khung giờ riêng.
-5. Submit chuyến. Hệ thống kiểm tra đơn chưa bị phân trùng, thứ tự lấy trước giao,
-   khung giờ, thời gian phục vụ và tải lớn nhất của từng chặng.
+3. Mở hai địa chỉ liên kết từ đơn đã Submit, kiểm tra tọa độ và xác nhận dùng lập tuyến.
+4. Tạo **Transport Plan**, thêm đơn, xe và tài xế. Nhập tọa độ xuất phát đã xác nhận, giờ xuất phát và hạn về. Lưu rồi bấm **Tính phương án**.
+5. Khi trạng thái là **Ready**, kiểm tra thứ tự lấy/giao, giờ đến và tải từng chặng. Bấm **Duyệt và phát hành chuyến**, mở Delivery Trip đã Submit trong **Chuyến đã phát hành**.
 6. Tài xế bắt đầu chuyến, tạo Delivery Confirmation tại từng điểm theo thứ tự.
    Ở điểm Pickup nhập **Số lượng đã lấy lên xe**; điểm Delivery nhập **Số lượng
    đã giao**, **Cần trả người gửi**, thu cước; điểm Return nhập **Đã trả lại người gửi**.

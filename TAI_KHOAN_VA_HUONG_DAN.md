@@ -2,11 +2,11 @@
 
 ---
 
-## 🌐 LINK TRUY CẬP CÔNG KHAI (Tailscale Funnel - Cố định vĩnh viễn)
+## 🌐 LINK TRUY CẬP CÔNG KHAI (Tailscale Funnel)
 
 👉 **Đường dẫn Web**: **[https://admin-pc.taild66954.ts.net/](https://admin-pc.taild66954.ts.net/)**
 - Có chứng chỉ bảo mật **HTTPS** chính thức.
-- **Cố định 100% vĩnh viễn**, không bao giờ bị đổi dù tắt máy hay khởi động lại.
+- Link hoạt động khi máy chủ đang bật, bộ container ERPNext v16 đang chạy và Tailscale Funnel đang chuyển tiếp tới cổng 8086.
 - Dùng được từ **mọi thiết bị** (điện thoại 4G/5G, máy tính ngoài quán cafe, thầy cô/bạn cùng nhóm mở từ xa).
 
 ---
@@ -74,16 +74,9 @@ Mở quản trị viên ở cửa sổ thường và tài xế ở cửa sổ �
 
 ### Tự chạy một chuyến mới
 
-1. **Admin:** tạo báo giá mới cho khách, Submit, đánh dấu khách đã đồng ý; tạo đơn vận chuyển mới từ báo giá. Một báo giá không tạo hai đơn đang hiệu lực.
-2. **Admin:** điền địa chỉ, số lượng, kg mỗi đơn vị, khung giờ lấy/giao bao phủ thời gian bạn thử; Submit đơn. Có thể dùng lại khách Bao bì Nam Phước và mặt hàng VC-BAO-BI-CARTON.
-3. **Admin:** tạo Delivery Trip; chọn xe `51D-728.46`, tài xế **Trần Quang Minh** (`HR-DRI-2026-00001`), giờ xuất phát/kết thúc, số km đầu. Dùng **Thêm đơn lấy–giao**, chọn đơn mới; chỉnh giờ đến từng điểm trong khung giờ và cách nhau đủ thời gian phục vụ. Submit để chuyến ở Scheduled.
-4. **Tài xế:** mở danh sách Delivery Trip, chọn chuyến mới được phân, nhấn **Bắt đầu chuyến**.
-5. **Tài xế:** dùng nút **Ghi nhận giao/hoàn hàng**, chọn điểm Pickup. Nhập thời điểm thực tế, người bàn giao, lượng đã lấy bằng lượng phân và còn chờ = 0; lưu rồi Submit. Hàng trên xe phải tăng.
-6. **Tài xế:** làm tương tự ở điểm Delivery. Nhập lượng đã giao, còn chờ = 0, cước đã thu đúng cước đơn và phương thức thu; Submit. Nếu giao đủ, hàng trên xe về 0. Khi thử thao tác ngoài khung giờ, cần ghi lý do ở ghi chú.
-7. **Tài xế:** trở lại chuyến, tải lại và nhấn **Gửi yêu cầu kết thúc chuyến**. Tài xế không có nút tự duyệt.
-8. **Admin:** tải lại chuyến, nhấn **Duyệt hoàn tất chuyến**. Kiểm tra Completed/Approved và hàng trên xe = 0.
+Sau khi đăng nhập bằng hai cửa sổ, làm theo [kịch bản demo hai đơn bằng xe 300 kg](docs/KICH_BAN_DEMO.md) để đi từ báo giá đến đối soát tiền cước.
 
-Lưu Draft là bước trung gian của form trước Submit; kết quả cuối cần là chứng từ đã Submit và chuyến Completed. Đừng bỏ dở ở Draft khi nghiệm thu.
+Để kiểm tra giao thiếu, trả hàng hoặc điều kiện duyệt hoàn tất chuyến, xem [hướng dẫn nghiệm thu giao nhận](docs/TRANSPORT_ACCEPTANCE.md).
 
 ### Khi không thấy chuyến hoặc nút
 
