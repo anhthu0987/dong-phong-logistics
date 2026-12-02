@@ -1,11 +1,16 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import Mock, patch
 from dp_dispatch.dp_dispatch import simulator
 
 
 class SimulatorTests(unittest.TestCase):
     def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
         self.config = dict(base_url='http://localhost:8086', api_key='test-key',
+                           buffer_path=str(Path(self.temp.name) / 'outbox.sqlite3'),
                            api_secret='test-secret', interval_seconds=0,
                            vehicle='TEST', delivery_trip='TEST-TRIP')
 

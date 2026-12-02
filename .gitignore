@@ -19,6 +19,8 @@
 **/gps_config.local.json
 **/gps_config.json
 __pycache__/
+*.sqlite3
+*.sqlite3-journal
 *.pyc
 *.egg-info/
 .venv/

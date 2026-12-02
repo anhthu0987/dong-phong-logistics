@@ -5,6 +5,7 @@ import math
 import uuid
 import requests
 import frappe
+from dp_dispatch.coordinates import valid_pair
 from frappe.utils import get_datetime, now_datetime, add_to_date, flt
 
 PROTECTED=('status','version','snapshot','input_hash','proposal','run_token','requested_by','requested_at','computed_at','approved_by','approved_at','published_trips','error_message','review_note')
@@ -53,7 +54,7 @@ def snapshot(plan):
         for kind,addr in [('pickup',o.pickup_address_link),('delivery',o.shipping_address)]:
             a=frappe.get_doc('Address',addr)
             lat,lng=flt(a.custom_latitude),flt(a.custom_longitude)
-            if not a.get('custom_routing_confirmed') or not -90<=lat<=90 or not -180<=lng<=180:fail('Cần kiểm tra tọa độ địa chỉ và đánh dấu xác nhận: '+addr)
+            if not a.get('custom_routing_confirmed') or not valid_pair(a.custom_latitude,a.custom_longitude):fail('Cần kiểm tra tọa độ địa chỉ và đánh dấu xác nhận: '+addr)
             lo,hi=o.get(kind+'_window_start'),o.get(kind+'_window_end')
             if not lo or not hi:fail('Đơn thiếu khung giờ: '+o.name)
             window=[max(0,math.ceil((get_datetime(lo)-start).total_seconds())),min(horizon,int((get_datetime(hi)-start).total_seconds()))]
@@ -66,7 +67,7 @@ def snapshot(plan):
         v=frappe.get_doc('Vehicle',row.vehicle);d=frappe.get_doc('Driver',row.driver)
         if v.custom_technical_status!='Available' or d.status!='Active':fail('Xe/tài xế không sẵn sàng.')
         if d.expiry_date and get_datetime(str(d.expiry_date)+' 23:59:59')<end:fail('Giấy phép tài xế hết hạn trong kế hoạch.')
-        if not row.origin_confirmed:fail('Xác nhận tọa độ xuất phát của xe.')
+        if not row.origin_confirmed or not valid_pair(row.origin_lat,row.origin_lng):fail('Xác nhận tọa độ xuất phát hợp lệ của xe.')
         if frappe.db.sql('''SELECT name FROM `tabDelivery Trip` WHERE docstatus=1 AND status IN ('Scheduled','In Transit')
             AND (vehicle=%s OR driver=%s) AND departure_time<%s AND (custom_expected_end_time IS NULL OR custom_expected_end_time>%s) FOR UPDATE''',(v.name,d.name,end,start)):fail('Xe/tài xế trùng lịch.')
         data['vehicles'].append(dict(name=v.name,driver=d.name,capacity=math.floor(flt(v.custom_payload_capacity_kg)*1000),
@@ -165,12 +166,15 @@ def approve_plan(name):
     if digest(data)!=p.input_hash:fail('Dữ liệu đơn/xe/địa chỉ đã thay đổi; tính lại kế hoạch.')
     result=json.loads(p.proposal);validate_result(data,result)
     vehicles={v['name']:v for v in data['vehicles']};trips=[]
+    orders={o['name']:o for o in data['orders']}
     from dp_dispatch.transport import order_stops
     for route in result['routes']:
         v=vehicles[route['vehicle']];stops=[]
         for s in route['stops']:
             pair=order_stops(s['order']);stop=pair[0 if s['kind']=='pickup' else 1]
             stop['custom_planned_arrival']=add_to_date(p.departure,seconds=s['arrival'])
+            point=orders[s['order']][s['kind']]
+            stop.update(lat=point['lat'],lng=point['lng'])
             stops.append(stop)
         t=frappe.get_doc(dict(doctype='Delivery Trip',company=p.company,vehicle=v['name'],driver=v['driver'],
             departure_time=p.departure,custom_expected_end_time=add_to_date(p.departure,seconds=route['end']),

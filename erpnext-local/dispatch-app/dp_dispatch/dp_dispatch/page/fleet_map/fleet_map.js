@@ -308,6 +308,7 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
     const positionLayer = L.layerGroup().addTo(map);
     const controls = $('<div class="form-group" style="padding:12px"><label>Chuyến vận chuyển</label><select class="form-control dp-map-trip"></select><div class="dp-connection text-muted" role="status"></div><div class="dp-map-status text-muted" style="margin-top:8px"></div></div>').prependTo(page.main);
     const selector = controls.find('select');
+    const alertsBox = $('<div class="dp-tracking-alerts" role="status" style="padding:8px 12px"></div>').appendTo(controls);
     let selected = null, generation = 0, polling = false, positionMarker = null;
     let stopMarkers = [], nav = -1, trips = [], snapshot = null;
     let lastSync = 0, leaseUntil = 0;
@@ -344,6 +345,13 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
     }
     function render(data, fit = false) {
       const tripName = data.trip.name;
+      alertsBox.empty();
+      const monitoring = data.monitoring;
+      if (data.trip.status === 'In Transit') {
+        const monitoredAge = monitoring?.checked_at ? moment(frappe.datetime.now_datetime()).diff(moment(monitoring.checked_at), 'seconds') : Infinity;
+        if (monitoredAge > 45) $('<div class="text-muted">').text('Đang chờ bộ giám sát GPS cập nhật; chưa kết luận trạng thái cảnh báo.').appendTo(alertsBox);
+        else for (const alert of monitoring?.alerts || []) $('<div class="alert alert-warning" style="margin:4px 0">').text(alert.message).appendTo(alertsBox);
+      }
       routeLayer.clearLayers(); positionLayer.clearLayers(); stopMarkers=[]; positionMarker=null;
       const points = [], missing = [];
       const path = [];
@@ -355,10 +363,14 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
         const marker = L.marker(pt).addTo(routeLayer).bindPopup(`<b>#${s.idx} ${esc(kind)}</b><br>${esc(s.customer || '')}<br>${esc(s.address || '')}<br>${esc(s.status || '')}`);
         stopMarkers.push(marker);
       });
-      // This is a schematic in approved stop order, never a road-routing/optimization result.
+      // Use the frozen route approved with the plan; never recompute it from live GPS.
       let approvedRoute;
       try { approvedRoute = JSON.parse(data.trip.custom_planned_route || 'null'); } catch(e) {}
-      if (approvedRoute?.segments?.length) {
+      const validRoad = approvedRoute?.segments?.length && approvedRoute.segments.every(s =>
+        s.geometry?.type === 'LineString' && s.geometry.coordinates?.length >= 2 &&
+        s.geometry.coordinates.every(c => Array.isArray(c) && c.length === 2 &&
+          c.every(Number.isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90));
+      if (validRoad) {
         for (const segment of approvedRoute.segments) {
           const road = segment.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
           L.polyline(road,{color:'#7c3aed',weight:4}).addTo(routeLayer);
@@ -369,13 +381,16 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
       let positionText = 'Chưa có GPS cho chuyến này';
       if (p) {
         const age = moment(frappe.datetime.now_datetime()).diff(moment(String(p.recorded_at)), 'minutes');
-        const stale = age >= 5 || data.trip.status !== 'In Transit';
+        const stale = age >= 2 || data.trip.status !== 'In Transit';
         positionText = `GPS cuối: ${p.recorded_at}${stale ? ' — dữ liệu cũ / chuyến không chạy' : ''}`;
         const pt=[p.latitude,p.longitude]; points.push(pt);
         positionMarker=L.circleMarker(pt,{radius:9,color:stale?'#6b7280':'#16a34a',fillOpacity:0.9}).addTo(positionLayer)
           .bindPopup(`${esc(data.trip.vehicle || '')}<br>${esc(positionText)}<br>${esc(p.source_type || '')}`);
       }
-      status(`${data.trip.name} · ${data.trip.status} · ${positionText}. Nét đứt: sơ đồ thứ tự điểm, chưa phải đường chạy thực tế.${missing.length ? ' Thiếu tọa độ điểm: '+missing.join(', ')+'.' : ''}`);
+      const routeText = validRoad
+        ? 'Tuyến tím: đường dự kiến đã duyệt (OSRM / OpenStreetMap). Lịch sử GPS: màu xanh dương.'
+        : 'Chưa có tuyến đường đã duyệt. Nét đứt chỉ nối thứ tự điểm, không phải đường chạy thực tế.';
+      status(`${data.trip.name} · ${data.trip.status} · ${positionText}. ${routeText}${missing.length ? ' Thiếu tọa độ điểm: '+missing.join(', ')+'.' : ''}`);
       $('#selected-vehicle-name',page.main).text(`${data.trip.vehicle} · ${tripName}`);
       $('#selected-vehicle-tag,#vehicle-actions-group',page.main).show();
       $('#stat-online',page.main).text(data.trip.status === 'In Transit' ? 'Đang thực hiện' : data.trip.status);
@@ -415,7 +430,16 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
       historyLayer.clearLayers();
       if (!rows?.length) return frappe.msgprint('Chuyến này chưa có lịch sử GPS.');
       const pts=rows.map(p=>[p.latitude,p.longitude]);
-      L.polyline(pts,{color:'#2563eb',weight:4}).addTo(historyLayer);
+      // Never draw an unobserved tunnel/GNSS gap as a measured continuous route.
+      let segment=[];
+      rows.forEach((p,i)=>{
+        if(i && moment(String(p.recorded_at)).diff(moment(String(rows[i-1].recorded_at)),'seconds')>60){
+          if(segment.length>1)L.polyline(segment,{color:'#2563eb',weight:4}).addTo(historyLayer);
+          segment=[];
+        }
+        segment.push([p.latitude,p.longitude]);
+      });
+      if(segment.length>1)L.polyline(segment,{color:'#2563eb',weight:4}).addTo(historyLayer);
       rows.forEach(p=>L.circleMarker([p.latitude,p.longitude],{radius:3}).addTo(historyLayer).bindPopup(esc(String(p.recorded_at))));
       map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:16});
     });
@@ -437,9 +461,16 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
       snapshot.position = point;
       render(snapshot);
     };
+    const onMonitoring = report => {
+      if (!snapshot || report.delivery_trip !== selected || report.vehicle !== snapshot.trip.vehicle) return;
+      if (snapshot.monitoring?.checked_at && report.checked_at < snapshot.monitoring.checked_at) return;
+      snapshot.monitoring=report;
+      if (!document.hidden && $(wrapper).is(':visible')) render(snapshot);
+    };
     const onConnect = () => {lastSync=0; leaseUntil=0; connectionStatus();};
     const onDisconnect = () => {leaseUntil=0; connectionStatus();};
     frappe.realtime.on('dp_gps_position', onPosition);
+    frappe.realtime.on('dp_tracking_status', onMonitoring);
     socket?.on('connect', onConnect);
     socket?.on('disconnect', onDisconnect);
     socket?.on('connect_error', onDisconnect);
@@ -448,6 +479,7 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
       if (!document.body.contains(wrapper)) {
         clearInterval(timer);
         frappe.realtime.off('dp_gps_position', onPosition);
+        frappe.realtime.off('dp_tracking_status', onMonitoring);
         socket?.off('connect', onConnect);
         socket?.off('disconnect', onDisconnect);
         socket?.off('connect_error', onDisconnect);

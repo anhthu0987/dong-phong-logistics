@@ -4,7 +4,7 @@
 
 - `Delivery Trip` là khóa chung của bản đồ, lịch sử GPS và trang tài xế. Không suy ra tuyến từ chuyến được tạo mới nhất của một xe.
 - Fleet Map cho chọn chuyến đã Submit; mở từ phiếu chuyến hoặc lịch trình tài xế giữ đúng mã chuyến. Các điểm giữ `idx`, phân biệt Pickup / Delivery / Return. Thiếu tọa độ được báo rõ và không vẽ đường nối bỏ qua điểm.
-- Vị trí mới nhất và lịch sử chỉ lấy GPS của chuyến đã chọn, kể cả hai chuyến dùng chung xe. Hiển thị thời gian vị trí cuối; từ 5 phút trở lên hoặc chuyến đã kết thúc được ghi là dữ liệu cũ/chuyến không chạy.
+- Vị trí mới nhất và lịch sử chỉ lấy GPS của chuyến đã chọn, kể cả hai chuyến dùng chung xe. Hiển thị thời gian vị trí cuối; từ 2 phút trở lên hoặc chuyến đã kết thúc được ghi là dữ liệu cũ/chuyến không chạy.
 - Trang tài xế dùng `completion.start_trip`, mở form `Delivery Confirmation` dùng `get_stop_details` và cùng validate/on_submit với form chuyến, rồi gọi `completion.request_completion`. Admin duyệt bằng luồng hiện có. Có thể mở lại phiếu Draft đang nhập hoặc xem phiếu đã Submit.
 - API GPS `complete_delivery_stop` cũ luôn từ chối. GPS không cập nhật `visited`, hàng trên xe hoặc Completed.
 - API nhận GPS kiểm tra quyền, xe–chuyến và trạng thái In Transit. Nguồn tin không ghi mã chuyến từ simulator/điều phối được gắn khi xe có đúng một chuyến đang chạy; không có chuyến thì lưu vị trí xe không gắn chuyến; nhiều chuyến thì từ chối. Tài xế luôn phải gửi mã chuyến của mình.
@@ -77,7 +77,7 @@ Web → Frappe Tracking/POD: đăng ký xem chuyến, snapshot, lịch sử và 
   user, không phát tới toàn bộ Desk hay tin tưởng mã chuyến từ client.
 - **Độ mới:** chỉ bản tin mới nhất được đẩy; bản trùng không đẩy lại, bản đến muộn
   vẫn lưu lịch sử nhưng không làm vị trí nhảy lùi. Client bỏ bản khác chuyến/xe
-  và bản cũ hơn vị trí đang vẽ. Sau 5 phút hoặc chuyến đã kết thúc, ghi rõ dữ liệu cũ.
+  và bản cũ hơn vị trí đang vẽ. Sau 2 phút hoặc chuyến đã kết thúc, ghi rõ dữ liệu cũ.
 - **Mất kết nối:** polling 3 giây dự phòng; reconnect đăng ký lại và lấy snapshot
   bù tin bị lỡ. Khi đang kết nối, vị trí được vẽ trực tiếp từ sự kiện, không đợi
   snapshot 30 giây. Snapshot đối soát quyền/trạng thái, không phải chu kỳ GPS chính.
@@ -106,10 +106,142 @@ Web → Frappe Tracking/POD: đăng ký xem chuyến, snapshot, lịch sử và 
   Chưa kiểm tra trực quan bản realtime mới trong trình duyệt do quyền điều khiển
   trình duyệt bị tắt; kiểm thử Socket.IO là kết nối mạng thật, kiểm thử marker là VM.
 
-### Phạm vi còn lại
+### Kiểm tra trực quan ngày 01/12/2026
+
+Đã đăng nhập trình duyệt và phát hiện handshake Engine.IO polling cùng nguồn
+có thể không gửi Origin. Nginx nay dùng scheme/host của request khi Origin vắng,
+giữ nguyên Origin nếu có; không bỏ kiểm tra xác thực của Frappe. Bản sửa nằm
+trong image và đã tạo lại frontend. `tests/gps_origin_handshake.js` kiểm tra
+polling thiếu Origin tới bước xác thực và Origin khác nguồn vẫn bị từ chối.
+
+Chuyến MAT-DT-2026-00004 gửi 20 điểm từ tuyến simulator qua HTTP API. Đã quan sát
+marker xanh tự di chuyển và timestamp đổi từ 14:44:37 sang 14:44:43 không tải lại
+trang, với trạng thái “Trực tiếp · Socket.IO”. Sau khi hoàn tất lấy–giao và duyệt,
+trình duyệt hiển thị Completed, marker xám và đường lịch sử GPS. Sau khi tạo lại
+frontend, trạng thái Socket.IO vẫn kết nối. Đây là dữ liệu mô phỏng, không phải
+thiết bị GPS thật. Kết quả này bổ sung phần kiểm thử trình duyệt còn thiếu ngày 09/11.
+
+### Tọa độ và tuyến dự kiến
+
+Từ Delivery Order, dùng **Tọa độ điểm lấy / Tọa độ điểm giao** để mở Address.
+Nhập vĩ độ/kinh độ của vị trí nhận hàng, kiểm tra rồi đánh dấu **Đã kiểm tra tọa
+độ dùng lập tuyến**. Thay tọa độ trong form sẽ bỏ dấu xác nhận để kiểm tra lại.
+Backend từ chối tọa độ thiếu, 0/0, không hữu hạn hoặc ngoài phạm vi khi lập kế hoạch.
+Tọa độ xuất phát xe cũng phải hợp lệ và được xác nhận.
+
+Khi duyệt Transport Plan, tọa độ được chép vào Delivery Stop. Tracking dùng
+snapshot của kế hoạch đã duyệt, nên thay Address sau đó không làm điểm dừng nhảy
+sang vị trí khác. Bản đồ vẽ tuyến OSRM đã lưu bằng màu tím, lịch sử GPS bằng màu
+xanh dương; chỉ dùng nét đứt khi chưa có tuyến đường. Không tự tính lại tuyến theo
+vị trí xe. Chuyến cũ không có kế hoạch/tọa độ giữ nguyên cảnh báo thiếu dữ liệu.
+
+OSRM dùng mạng đường OpenStreetMap và tốc độ theo profile; đây là tuyến dự kiến,
+không phải tình hình giao thông trực tiếp hay bảo đảm mọi hạn chế riêng cho xe tải.
+
+Máy local hiện dùng bộ dữ liệu **TP.HCM và vùng lân cận** (bbox kinh độ
+105.5–107.5, vĩ độ 10–11.7), cắt từ file Việt Nam bằng osmium `complete_ways`.
+Hai lần dựng toàn Việt Nam bị Docker OOM với giới hạn RAM 5/6 GiB. File nguồn
+quốc gia vẫn được giữ nguyên. Chạy `Prepare-OSRM.ps1 -Dataset hcm-region` để dựng
+lại bộ dữ liệu local. Máy đủ bộ nhớ có thể dùng `-Dataset vietnam` và đặt
+`OSRM_DATASET=vietnam` trong môi trường Compose rồi tạo lại service `osrm`.
+Không mặc định coi dữ liệu local là phủ toàn Việt Nam.
+
+Nghiệm thu 01/12/2026: 8 kiểm tra tích hợp OSRM/OR-Tools/Frappe đạt
+(`docs/test-reports/gps-route-planning.json`), gồm chặn tọa độ sai và giữ tọa độ
+theo snapshot sau khi Address thay đổi. Kế hoạch `DP-PLAN-2026-00002` phát hành
+chuyến `MAT-DT-2026-00006` ở Scheduled để xem tuyến. Đây là dữ liệu nghiệp vụ mô
+phỏng; không hạch toán giao dịch thật. Form đơn mở được Address qua nút tọa độ;
+bản đồ đã được kiểm tra trực quan tuyến tím và marker lấy/giao.
+
+### Mất tín hiệu, lưu cục bộ và gửi bù (01/12/2026)
+
+Simulator lưu mỗi bản tin vào SQLite trước khi gửi; chỉ xóa sau ACK `success`
+hoặc `ignored`. Giữ nguyên `source_event_id` và thời điểm đo khi thử lại, kể cả
+sau khi khởi động lại tiến trình. Khi có mạng, gửi điểm mới nhất trước rồi gửi
+bù lịch sử; điểm đến muộn không kéo vị trí hiện tại lùi lại. Giới hạn bộ đệm
+100.000 điểm cho mỗi đích/chuyến, đầy thì báo lỗi thay vì âm thầm xóa dữ liệu.
+
+Phân biệt mất mạng và mất GNSS: mất mạng nhưng còn tọa độ hợp lệ thì lưu cục bộ;
+không có fix GNSS thì không tạo tọa độ giả. Server chỉ biết chưa nhận điểm mới,
+không tự kết luận xe đang trong hầm. Bản đồ giữ vị trí cuối cùng, ghi dữ liệu cũ
+sau 120 giây và ngắt nét lịch sử qua khoảng trống hơn 60 giây. Có tọa độ mới thì
+cập nhật realtime và gỡ cảnh báo ở lần giám sát tiếp theo (khoảng 10 giây).
+
+Giám sát hiện tại còn có lệch tuyến OSRM trên 200 m liên tục 30 giây với ít nhất
+3 điểm; dừng trong bán kính 50 m từ 10 phút. Tại điểm lấy/giao, cho phép thời gian
+phục vụ cộng 5 phút, tối thiểu 10 phút. Dữ liệu mất tín hiệu không dùng để kết
+luận dừng lâu/lệch tuyến. Cảnh báo là trạng thái tư vấn, không tự sửa kế hoạch.
+
+Config simulator hỗ trợ `offline_points` (chỉ số từ 1: có fix nhưng không gửi),
+`no_fix_points` (không sinh fix), `buffer_path` và `replay_only: true` để gửi lại
+queue còn tồn. Còn bản tin chưa ACK thì CLI trả mã 2. Lỗi xác thực vẫn giữ queue.
+Chuyến Completed chỉ nhận `buffered=1` có thời điểm đo nằm trong thời gian thực
+hiện chuyến và vẫn kiểm tra quyền; không phát lại vị trí live. Lịch sử lưu thời
+điểm đo riêng với thời gian server lưu (`received_at`, lấy từ creation).
+
+Tham khảo cơ chế [offline buffering của Traccar](https://www.traccar.org/client-configuration/)
+và phân biệt mất kết nối/GNSS trong [Teltonika tracking settings](https://wiki.teltonika-gps.com/view/ATC700_Tracking_settings).
+
+Nghiệm thu trên chuyến MAT-DT-2026-00006: quan sát cảnh báo mất tín hiệu trong
+trình duyệt; gửi bù 3 điểm, queue về 0; bản tin trùng bị bỏ qua và vị trí mới nhất
+không bị ghi đè. Socket.IO cập nhật thời gian mới và cảnh báo tự biến mất không
+tải lại trang. Chuyến sau đó hoàn tất theo luồng lấy/giao/duyệt. Kiểm thử tích
+hợp GPS và nghiệp vụ đạt tại `docs/test-reports/gps-offline-integration.json`.
+
+### Các tích hợp tiếp theo
+
+### Bảng giám sát điều phối (01/12/2026)
+
+Vào **Điều phối và quản lý chuyến → Giám sát điều phối**. Chỉ System Manager/
+Fleet Manager được truy cập; API còn áp dụng quyền đọc Delivery Trip. Bảng chỉ
+liệt kê chuyến In Transit, có tìm kiếm xe/chuyến/tài xế và lọc mất tín hiệu,
+lệch tuyến, dừng lâu hoặc tất cả chuyến cần chú ý. Nút **Mở bản đồ** chọn đúng
+chuyến; **Mở chuyến** đưa về hồ sơ nghiệp vụ để điều phối xem và xử lý.
+
+Cảnh báo tới bằng Socket.IO trong phòng người dùng với watch 90 giây. Snapshot
+mỗi 15 giây gia hạn watch, bổ sung chuyến mới, loại chuyến hoàn tất và làm dự
+phòng khi mất kết nối. Không có kết quả giám sát mới trong 45 giây thì ghi rõ
+chưa thể kết luận, không hiển thị như chuyến bình thường. Tối đa 500 chuyến,
+có thông báo khi vượt giới hạn. Bảng tình trạng GPS được bổ sung hồ sơ xử lý cảnh báo riêng như mô tả bên dưới.
+
+Kiểm thử `test_dispatch_monitor.js` đạt: cập nhật phục hồi, bỏ sự kiện sai xe/cũ,
+bộ lọc, trạng thái giám sát cũ, chọn đúng bản đồ và loại chuyến hoàn tất.
+`dispatch_monitor_integration.py` đạt trên Frappe: cảnh báo/cache/watch riêng,
+loại Completed, chặn Guest và tài xế. Fixture rollback, không giữ dữ liệu thử.
+Đã kiểm tra lối vào từ workspace và giao diện trong trình duyệt; tại thời điểm
+kiểm tra không có chuyến In Transit nên giao diện thực hiển thị trạng thái trống.
+
+### Các tích hợp tiếp theo
 
 TCP Listener (framing/decoder/heartbeat/ACK), xác thực thiết bị và mapping thiết
-bị–xe chờ giao thức cụ thể. Chưa có polyline tuyến đã duyệt từ Routes API nên
-chưa kết luận lệch tuyến từ nét đứt nối điểm. AI Agent/FastAPI, OR-Tools, đề xuất
-điều chỉnh/chờ phê duyệt, Mobile App riêng và Zalo/SMS vẫn là các bước tiếp theo.
+bị–xe chờ giao thức cụ thể. Giám sát lệch tuyến dùng tuyến OSRM đã duyệt;
+nét đứt nối điểm không được dùng để kết luận lệch tuyến.
+Mobile App riêng và Zalo/SMS không thuộc lần bổ sung tọa độ này.
 Không để nhánh nhận GPS chờ AI hay tự thay đổi kế hoạch được duyệt.
+
+### Tiếp nhận và xử lý cảnh báo (01/12/2026)
+
+Trong Giám sát điều phối, phần **Theo dõi xử lý cảnh báo** giữ cả hồ sơ của
+chuyến đã hoàn tất. Nhấn **Chi tiết / xử lý** để tiếp nhận, ghi chú và đánh dấu
+đã xử lý. Phải tiếp nhận trước khi đóng; ghi chú và đóng phải có nội dung tối đa
+4.000 ký tự. Hồ sơ đã đóng không nhận sửa ghi chú qua API xử lý.
+
+GPS Incident lưu một hồ sơ cho mỗi lần điều kiện xuất hiện. Quét lặp không tạo
+hồ sơ mới; điều kiện kết thúc rồi xuất hiện lại tạo lần mới. Lịch sử lưu thao tác,
+người thực hiện, thời gian server và ghi chú. Sự kiện tự động hiển thị Hệ thống.
+Trạng thái Open/Acknowledged/Resolved độc lập với condition_active: nhân viên
+đóng hồ sơ không che cảnh báo GPS còn tồn tại; mất cảnh báo không tự đóng công
+việc. Lần kiểm tra không còn thấy điều kiện hoặc chuyến kết thúc sẽ ghi sự kiện
+kết thúc điều kiện; đây không phải xác nhận nguyên nhân thực tế đã được giải quyết.
+
+Chỉ System Manager/Fleet Manager có quyền xử lý. Các thao tác khóa cùng chuyến
+để tránh hai người đồng thời tiếp nhận. Lịch sử lưu MariaDB, không phụ thuộc TTL
+cache. Bảng tải hồ sơ mỗi 15 giây và ngay sau thao tác; trạng thái GPS vẫn qua
+Socket.IO. Có bộ lọc chưa xử lý/tất cả/đã xử lý. Tra cứu đầy đủ tại **Điều phối
+và quản lý chuyến → Lịch sử xử lý cảnh báo**, lọc theo Delivery Trip.
+
+Nghiệm thu: gps_incidents_integration.py kiểm tra vòng đời, chống trùng, điều
+kiện tái xuất hiện, ghi chú bắt buộc, lịch sử và chặn Guest/tài xế; transaction
+rollback sau kiểm thử. test_dispatch_monitor.js kiểm tra dialog, nội dung lịch
+sử được escape, ghi chú bắt buộc và gửi thao tác tiếp nhận. Giao diện local đã
+hiển thị phần xử lý mới; không giữ hồ sơ giả để lấp trạng thái trống.

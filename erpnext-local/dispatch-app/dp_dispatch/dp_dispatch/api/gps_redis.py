@@ -175,10 +175,15 @@ def run_flusher():
 
     bench --site <site> execute dp_dispatch.dp_dispatch.api.gps_redis.run_flusher
     """
+    last_monitor = 0
     while True:
         started = time.monotonic()
         try:
             flush()
+            if time.monotonic() - last_monitor >= 10:
+                from dp_dispatch.dp_tracking_and_pod.monitor import scan
+                scan()
+                last_monitor = time.monotonic()
         except Exception:
             frappe.log_error(title="GPS flush failed")
             frappe.db.rollback()
@@ -188,3 +193,5 @@ def run_flusher():
 def scheduled_flush():
     """Fallback (cron, every minute) in case the flusher process is down."""
     flush()
+    from dp_dispatch.dp_tracking_and_pod.monitor import scan
+    scan()

@@ -12,6 +12,9 @@ function dp_order_totals(frm) {
 
 frappe.ui.form.on("Delivery Order", {
 	refresh(frm) {
+		for (const [field, label] of [['pickup_address_link', 'Tọa độ điểm lấy'], ['shipping_address', 'Tọa độ điểm giao']]) {
+			if (frm.doc[field]) frm.add_custom_button(__(label), () => frappe.set_route('Form', 'Address', frm.doc[field]));
+		}
 		dp_order_totals(frm);
 		frm.dashboard.clear_headline();
 		if (frm.doc.total_quantity_display) {

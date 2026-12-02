@@ -44,6 +44,11 @@ def publish_position(point):
     trip = frappe.get_doc('Delivery Trip', point['delivery_trip'])
     if trip.docstatus != 1 or trip.status != 'In Transit' or trip.vehicle != point['vehicle']:
         return
+    publish_to_watchers(trip, EVENT, dict(point))
+
+
+def publish_to_watchers(trip, event, payload):
+    from dp_dispatch.dp_dispatch.api.gps_redis import _r, _k
     key = _k('watch:' + trip.name)
     redis = _r()
     redis.zremrangebyscore(key, '-inf', time.time())
@@ -51,4 +56,4 @@ def publish_position(point):
         if not can_watch(trip, user):
             redis.zrem(key, user)
             continue
-        frappe.publish_realtime(EVENT, dict(point), user=user, after_commit=True)
+        frappe.publish_realtime(event, payload, user=user, after_commit=True)

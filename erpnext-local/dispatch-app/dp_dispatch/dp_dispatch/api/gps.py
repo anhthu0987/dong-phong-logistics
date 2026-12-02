@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import get_datetime, now_datetime
 
 from dp_dispatch.dp_dispatch.api import gps_redis
 
@@ -87,6 +87,8 @@ def log_location():
         ts_s = get_datetime(recorded_at).strftime("%Y-%m-%d %H:%M:%S.%f")
     except Exception:
         frappe.throw(_("recorded_at không hợp lệ"))
+    if (get_datetime(ts_s) - now_datetime()).total_seconds() > 120:
+        frappe.throw('Thời gian GPS vượt quá thời gian máy chủ; kiểm tra đồng hồ thiết bị.')
 
     if not delivery_trip:
         active = frappe.get_all("Delivery Trip", filters={"vehicle": vehicle, "docstatus": 1, "status": "In Transit"}, pluck="name", limit_page_length=2)
@@ -100,8 +102,12 @@ def log_location():
                 delivery_trip = None
 
     if delivery_trip:
-        state = frappe.db.get_value("Delivery Trip", delivery_trip, ["docstatus", "status"], as_dict=True)
-        if not state or state.docstatus != 1 or state.status != "In Transit":
+        state = frappe.db.get_value("Delivery Trip", delivery_trip,
+            ["docstatus", "status", "custom_started_at", "custom_completed_at"], as_dict=True)
+        historical = (state and state.status == 'Completed' and str(data.get('buffered')) == '1'
+            and state.custom_started_at and state.custom_completed_at
+            and get_datetime(state.custom_started_at) <= get_datetime(ts_s) <= get_datetime(state.custom_completed_at))
+        if not state or state.docstatus != 1 or (state.status != "In Transit" and not historical):
             frappe.throw("Chỉ ghi GPS theo chuyến đã bắt đầu và đang thực hiện.")
         trip_vehicle = frappe.db.get_value("Delivery Trip", delivery_trip, "vehicle")
         if trip_vehicle is None:
@@ -175,7 +181,7 @@ def get_gps_history(vehicle=None, delivery_trip=None, limit=100):
     values["limit"] = max(1, min(int(limit), 3000))
 
     query = f"""
-        SELECT recorded_at, latitude, longitude, source_type, source_event_id
+        SELECT recorded_at, creation AS received_at, latitude, longitude, source_type, source_event_id
         FROM `tabGPS Log`
         WHERE {where_clause}
         ORDER BY recorded_at DESC, name DESC

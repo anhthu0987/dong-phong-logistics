@@ -167,6 +167,20 @@ def run():
         frappe.local.form_dict=frappe._dict(vehicle=doc.vehicle,delivery_trip=trip,recorded_at=str(now_datetime()),
             latitude=10.8,longitude=106.6,source_event_id=tag+'-closed',source_type='Simulated')
         deny('Completed trip rejects further trip GPS',gps.log_location)
+        # Buffered fixes belong to the trip's actual running interval only.
+        with patch.object(gps_redis,'_k',key):
+            try:
+                frappe.local.form_dict.update(buffered=1,recorded_at=str(doc.custom_started_at),source_event_id=tag+'-backfill-'+trip)
+                with patch.object(frappe,'publish_realtime') as publish:
+                    assert gps.log_location()['status']=='success'
+                    assert gps.log_location()['status']=='ignored'
+                    publish.assert_not_called()
+                checks.append('Completed trip accepts idempotent historical backfill without live push')
+                frappe.local.form_dict.update(recorded_at=str(add_to_date(doc.custom_completed_at,seconds=1)),source_event_id=tag+'-outside-'+trip)
+                deny('Buffered GPS outside completed trip interval denied',gps.log_location)
+            finally:
+                redis=gps_redis._r(); keys=list(redis.scan_iter(match=key('*')))
+                if keys:redis.delete(*keys)
         deny('Legacy stop API cannot mutate completed trip',lambda:gps.complete_delivery_stop(doc.delivery_stops[0].name))
         assert not any(t.name==trip for t in tracking.list_trips(active_only=1))
         return result
