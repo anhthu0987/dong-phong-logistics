@@ -32,6 +32,49 @@ AREAS = (
 )
 
 
+HOME_GROUPS = (
+    ('Khách hàng và báo giá', (
+        ('Khách hàng', 'Customer', 'DocType', 'user-round'),
+        ('Báo giá', 'Quotation', 'DocType', 'file-text'),
+        ('Đơn dịch vụ', 'Sales Order', 'DocType', 'clipboard-list'),
+        ('Dịch vụ vận chuyển', 'Item', 'DocType', 'package'),
+        ('Bảng giá dịch vụ', 'Item Price', 'DocType', 'tag'),
+    )),
+    ('Đơn vận chuyển', (
+        ('Đơn vận chuyển', 'Delivery Order', 'DocType', 'truck'),
+    )),
+    ('Xe, tài xế và vận hành', (
+        ('Xe', 'Vehicle', 'DocType', 'truck'),
+        ('Tài xế', 'Driver', 'DocType', 'user-round'),
+        ('Nhân viên', 'Employee', 'DocType', 'users-round'),
+        ('Nhật ký xe', 'Vehicle Log', 'DocType', 'clipboard-list'),
+        ('Hạng mục bảo dưỡng xe', 'Vehicle Service Item', 'DocType', 'wrench'),
+        ('Kế hoạch bảo dưỡng', 'Fleet Maintenance Plan', 'DocType', 'calendar-check'),
+        ('Ghi nhận bảo dưỡng', 'Fleet Maintenance Record', 'DocType', 'clipboard-check'),
+    )),
+    ('Điều phối và quản lý chuyến', (
+        ('Kế hoạch vận chuyển', 'Transport Plan', 'DocType', 'calendar-check'),
+        ('Chuyến vận chuyển', 'Delivery Trip', 'DocType', 'route'),
+        ('Giám sát điều phối', 'dispatch-monitor', 'Page', 'monitor'),
+        ('Lịch sử xử lý cảnh báo', 'GPS Incident', 'DocType', 'triangle-alert'),
+    )),
+    ('Theo dõi và giao nhận', (
+        ('Xác nhận giao hàng', 'Delivery Confirmation', 'DocType', 'circle-check'),
+        ('Lịch sử GPS', 'GPS Log', 'DocType', 'history'),
+        ('Thiết bị GPS', 'GPS Device', 'DocType', 'map-pin'),
+        ('Bản đồ theo chuyến', 'fleet-map', 'Page', 'map'),
+        ('Lịch trình tài xế', 'driver-gps', 'Page', 'map-pin'),
+    )),
+    ('Hóa đơn, công nợ và báo cáo', (
+        ('Hóa đơn bán hàng', 'Sales Invoice', 'DocType', 'file-text'),
+        ('Thanh toán', 'Payment Entry', 'DocType', 'credit-card'),
+        ('Hóa đơn mua hàng', 'Purchase Invoice', 'DocType', 'file-text'),
+        ('Bút toán chi phí', 'Journal Entry', 'DocType', 'book-open'),
+        ('Đối soát vận tải', 'Transport Reconciliation', 'Report', 'clipboard-check'),
+    )),
+)
+
+
 def _workspace(name, title, module, groups, sequence):
     doc = (frappe.get_doc('Workspace', name)
            if frappe.db.exists('Workspace', name) else frappe.new_doc('Workspace'))
@@ -73,12 +116,9 @@ def install_workspaces():
     for index, (name, title, module, doctypes) in enumerate(AREAS):
         _workspace(name, title, module,
                    [(title, links_for(name, doctypes))], 51 + index)
-    # Keep the existing landing URL as a hub, without owning business DocTypes.
-    # Workspace Link in Frappe v15 accepts DocType/Page/Report, not Workspace.
-    # The six independent workspaces also appear in the Desk workspace list.
-    _workspace('DP Dispatch', 'Đông Phong Logistics', 'DP Dispatch', [
-        (title, links_for(name, doctypes))
-        for name, title, _, doctypes in AREAS
+    _workspace('DP Dispatch', 'DP Dispatch', 'DP Dispatch', [
+        (group, [(label, target, kind) for label, target, kind, icon in entries])
+        for group, entries in HOME_GROUPS
     ], 50)
 
 
@@ -93,7 +133,13 @@ def install_sidebar():
     doc.header_icon = 'truck'
     doc.standard = 0
     doc.set('items', [])
-    for name, label in [('DP Dispatch', 'Trang chủ')] + [(a[0], a[1]) for a in AREAS]:
-        doc.append('items', {'type': 'Link', 'label': label,
-                            'link_type': 'Workspace', 'link_to': name, 'icon': 'truck'})
+    doc.append('items', {'type': 'Link', 'label': 'Trang chủ', 'link_type': 'Workspace',
+                         'link_to': 'DP Dispatch', 'icon': 'house'})
+    for group, entries in HOME_GROUPS:
+        doc.append('items', {'type': 'Section Break', 'label': group,
+                             'indent': 1, 'collapsible': 1, 'keep_closed': 0})
+        for label, target, kind, icon in entries:
+            if frappe.db.exists(kind, target):
+                doc.append('items', {'type': 'Link', 'label': label, 'link_type': kind,
+                                     'link_to': target, 'icon': icon, 'child': 1})
     doc.save(ignore_permissions=True)
