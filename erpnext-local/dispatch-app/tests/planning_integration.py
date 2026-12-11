@@ -9,6 +9,7 @@ def run():
  frappe.set_user('Administrator');checks=[]
  source=frappe.get_doc('Delivery Order',frappe.get_all('Delivery Order',filters={'docstatus':1,'customer':'Bao bì Nam Phước'},pluck='name',order_by='creation desc')[0])
  quote=frappe.copy_doc(frappe.get_doc('Quotation',source.quotation));quote.delivery_order=None;quote.custom_customer_accepted=1
+ quote.set('payment_schedule', [])  # Rebuild due dates for the new quotation.
  quote.transaction_date=now_datetime().date();quote.valid_till=add_to_date(now_datetime(),days=7).date();quote.insert();quote.submit()
  order=frappe.copy_doc(source);order.quotation=quote.name;order.shipping_address=None;order.pickup_address_link=None
  order.pickup_address='Điểm nhận hàng Đồng Khởi, Quận 1, TP. Hồ Chí Minh'

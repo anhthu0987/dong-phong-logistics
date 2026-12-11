@@ -14,7 +14,15 @@ switch($Action){
    & docker build --tag logistics-erpnext:dispatch-v16 --file dispatch-app/Dockerfile.v16 dispatch-app
    if($LASTEXITCODE -ne 0){throw 'Dispatch v16 image build failed.'}
  }
- 'start' { Run-Compose up -d; Write-Host 'ERPNext v16: http://localhost:8086' }
+ 'start' {
+   Run-Compose up -d
+   $binding = (Run-Compose port frontend 8080 | Select-Object -First 1).Trim()
+   $port = [int]($binding.Split(':')[-1])
+   $portalOrigin = "http://localhost:$port"
+   $configPath = Join-Path $PSScriptRoot '../ui-preview/assets/site-origin.js'
+   Set-Content -LiteralPath $configPath -Encoding UTF8 -Value ("window.logisticsOrigin = " + (ConvertTo-Json $portalOrigin -Compress) + ";")
+   Write-Host "ERPNext v16: $portalOrigin/logistics"
+ }
  'stop' { Run-Compose stop }
  'status' { Run-Compose ps }
  'backup' {

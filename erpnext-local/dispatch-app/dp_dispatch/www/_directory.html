@@ -1,0 +1,136 @@
+<style>
+.customer-panel{max-width:960px}.customer-panel header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}.customer-panel dl,.customer-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1.25rem;margin:1rem 0}.customer-panel dt{font-size:.85em;color:#506055}.customer-panel dd{margin:.3rem 0;font-weight:600;overflow-wrap:anywhere}.customer-panel details{border-top:1px solid #dae2dc;padding-top:1rem;margin-top:1.5rem}.customer-panel summary{cursor:pointer;font-weight:600}.customer-panel h2{margin:0}.customer-fields label{display:grid;gap:.4rem}
+</style>
+<section class="card customer-panel"><header class="card-header"><h2 class="card-title">{{ ('Thêm khách hàng' if new_customer else customer_title or record_title or title)|e }}</h2>{% if new_record_url %}<button type="button" class="btn btn-primary" id="btn-quick-add">+ Thêm {{ title|lower|e }}</button>{% endif %}{% if can_add_customer and not new_customer %}<a class="btn btn-primary" href="{{ directory_url|e }}&amp;new=1">+ Thêm khách hàng</a>{% endif %}{% if can_add_address %}<a class="btn btn-primary" href="{{ directory_url|e }}&amp;new=1">+ Thêm địa chỉ</a>{% endif %}</header>
+{% if new_record_url %}<dialog id="quick-create-dialog" class="quote-drawer" aria-labelledby="quick-create-title">
+  <header class="card-header"><h2 class="card-title" id="quick-create-title">Thêm {{ title|lower|e }}</h2><button type="button" class="btn btn-sm" id="close-quick-create">Đóng</button></header>
+  <form id="quick-create-form" data-dt="{{ directory_dt|e }}">
+    <div id="quick-create-fields"></div>
+    <footer class="topbar-actions" style="margin-top:14px;justify-content:flex-end;">
+      <button type="submit" class="btn btn-primary">Lưu {{ title|lower|e }}</button>
+    </footer>
+  </form>
+</dialog>
+<script>
+(() => {
+  const SKIP_TYPES = new Set(['Section Break', 'Column Break', 'Tab Break', 'Table', 'HTML', 'Button', 'Fold', 'Heading']);
+  const dlg = document.getElementById('quick-create-dialog');
+  const form = document.getElementById('quick-create-form');
+  const box = document.getElementById('quick-create-fields');
+  document.getElementById('btn-quick-add')?.addEventListener('click', async () => {
+    const dt = form.dataset.dt;
+    box.innerHTML = '<p class="card-sub">Đang tải cấu trúc DocType từ ERPNext…</p>';
+    dlg.showModal();
+    try {
+      const res = await fetch('/api/method/frappe.desk.form.load.getdoctype?doctype=' + encodeURIComponent(dt));
+      const data = await res.json();
+      const meta = (data.docs || []).find(d => d.name === dt);
+      const fields = (meta?.fields || []).filter(f => !SKIP_TYPES.has(f.fieldtype) && !f.hidden && !f.read_only);
+      box.innerHTML = fields.map(f => {
+        const req = f.reqd ? 'required' : '';
+        const lbl = f.label || f.fieldname;
+        if (f.fieldtype === 'Select' && f.options) {
+          const opts = f.options.split('\n').filter(Boolean).map(o => `<option value="${o}">${o}</option>`).join('');
+          return `<label class="field">${lbl}<select class="select" name="${f.fieldname}" ${req}>${opts}</select></label>`;
+        }
+        if (f.fieldtype === 'Check') {
+          return `<label class="field" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" name="${f.fieldname}"><span>${lbl}</span></label>`;
+        }
+        const type = f.fieldtype === 'Date' ? 'date' : (['Int', 'Float', 'Currency'].includes(f.fieldtype) ? 'number' : 'text');
+        const step = f.fieldtype === 'Int' ? '1' : 'any';
+        return `<label class="field">${lbl}<input class="input" name="${f.fieldname}" type="${type}" ${type === 'number' ? `step="${step}"` : ''} ${req}></label>`;
+      }).join('') || '<p class="card-sub">Không có trường nhập liệu.</p>';
+    } catch {
+      box.innerHTML = '<p class="card-sub" style="color:var(--danger);">Không tải được cấu trúc DocType.</p>';
+    }
+  });
+  document.getElementById('close-quick-create')?.addEventListener('click', () => dlg.close());
+  form?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      const payload = Object.fromEntries(new FormData(this));
+      const res = await fetch('/api/resource/' + encodeURIComponent(this.dataset.dt), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Frappe-CSRF-Token': document.getElementById('logout').dataset.token },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.exc) throw new Error(data.exception || 'Chưa lưu được hồ sơ.');
+      dlg.close();
+      window.dpToast ? dpToast('Đã thêm mới thành công', 'success') : null;
+      location.reload();
+    } catch (err) {
+      window.dpToast ? dpToast(err.message, 'error') : alert(err.message);
+      btn.disabled = false;
+    }
+  });
+})();
+</script>{% endif %}
+{% if new_customer %}
+<form id="customer-create"><div class="customer-fields"><label>Tên khách hàng<input class="input" name="customer_name" required autocomplete="organization"></label><label>Loại khách hàng<select class="select" name="customer_type"><option value="Company">Doanh nghiệp</option><option value="Individual">Cá nhân</option><option value="Partnership">Hợp danh</option></select></label>
+{% for key,caption,options in [('customer_group','Nhóm khách hàng',groups),('territory','Khu vực',territories)] %}<label>{{ caption }}<select class="select" name="{{ key }}"><option value="">Theo mặc định hệ thống</option>{% for n in options %}<option>{{ n|e }}</option>{% endfor %}</select></label>{% endfor %}</div><button class="btn btn-primary">Lưu khách hàng</button> <a class="btn" href="{{ directory_url|e }}">Quay lại danh sách</a> <output role="status"></output></form>
+<script>
+document.getElementById('customer-create').onsubmit=async function(event){
+ event.preventDefault();const button=event.submitter;button.disabled=true;
+ try {
+ const response=await fetch('/api/method/dp_dispatch.www._directory.create_customer',{method:'POST',headers:{'X-Frappe-CSRF-Token':document.getElementById('logout').dataset.token},body:new URLSearchParams(new FormData(this))});
+ const result=await response.json();
+ if(!response.ok || result.exc){let message='Chưa lưu được khách hàng.';if(result._server_messages)message=JSON.parse(JSON.parse(result._server_messages)[0]).message;throw Error(message);}
+ location.assign(result.message);
+ }catch(error){this.querySelector('output').textContent=error.message;button.disabled=false;}
+};
+</script>
+{% elif customer_title %}
+<dl>{% for label,value in customer_main %}<div><dt>{{ label|e }}</dt><dd>{{ value|striptags|e }}</dd></div>{% endfor %}</dl>
+{% if customer_options %}<details><summary>Thiết lập giao dịch</summary><dl>{% for label,value in customer_options %}<div><dt>{{ label|e }}</dt><dd>{{ value|striptags|e }}</dd></div>{% endfor %}</dl></details>{% endif %}<p><a class="btn" href="{{ directory_url|e }}">Danh sách khách hàng</a></p>
+{% elif address_form %}<form id="address-entry" data-name="{{ directory_name or ''|e }}" data-version="{{ address_modified|e }}"><div class="grid-2">
+{% for key,label,value in address_fields %}<label>{{ label|e }}
+{% if key=='custom_routing_confirmed' %}<input type="checkbox" name="{{ key }}" {{ 'checked' if value }} {{ 'disabled' if not can_save_address }}>
+{% else %}<input class="input" name="{{ key }}" value="{{ (value if value!=none else '')|e }}" {{ 'required' if key in ('address_title','address_line1','city','country') }} {% if key in ('custom_latitude','custom_longitude') %}type="number" step="any"{% endif %} {{ 'readonly' if not can_save_address }}>{% endif %}</label>{% endfor %}</div>
+{% if can_save_address %}<button class="btn btn-primary">Lưu địa chỉ</button> <button type="button" class="btn" id="btn-geocode">Lấy tọa độ từ địa chỉ</button>{% endif %} <a class="btn" href="{{ directory_url|e }}">Danh sách địa chỉ</a> <output role="status"></output></form>
+<script>
+(() => {
+  const form = document.getElementById('address-entry');
+  const status = form.querySelector('output');
+  async function geocodeAddress() {
+    const parts = ['address_line1', 'address_line2', 'city', 'country']
+      .map(k => form.elements[k]?.value?.trim()).filter(Boolean);
+    if (!parts.length) throw new Error('Vui lòng nhập địa chỉ trước.');
+    status.textContent = 'Đang tìm tọa độ…';
+    const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(parts.join(', ')));
+    const list = await res.json();
+    if (!Array.isArray(list) || !list.length) throw new Error('Không tìm thấy tọa độ cho địa chỉ này.');
+    form.elements.custom_latitude.value = Number(list[0].lat).toFixed(6);
+    form.elements.custom_longitude.value = Number(list[0].lon).toFixed(6);
+    if (form.elements.custom_routing_confirmed) form.elements.custom_routing_confirmed.checked = true;
+    status.textContent = 'Đã lấy tọa độ: ' + form.elements.custom_latitude.value + ', ' + form.elements.custom_longitude.value;
+  }
+  document.getElementById('btn-geocode')?.addEventListener('click', async () => {
+    try { await geocodeAddress(); } catch (err) { status.textContent = err.message; }
+  });
+  form.onsubmit = async function (e) {
+    e.preventDefault();
+    const button = e.submitter;
+    button.disabled = true;
+    try {
+      if (!form.elements.custom_latitude?.value || !form.elements.custom_longitude?.value) {
+        await geocodeAddress();
+      }
+      const values = Object.fromEntries(new FormData(this));
+      if (this.elements.custom_routing_confirmed) values.custom_routing_confirmed = Number(this.elements.custom_routing_confirmed.checked);
+      const response = await fetch('/api/method/dp_dispatch.www._directory.save_address', { method: 'POST', headers: { 'X-Frappe-CSRF-Token': document.getElementById('logout').dataset.token }, body: new URLSearchParams({ name: this.dataset.name, modified: this.dataset.version, values: JSON.stringify(values) }) });
+      const data = await response.json();
+      if (!response.ok || data.exc) { let message = 'Chưa lưu được địa chỉ.'; if (data._server_messages) message = JSON.parse(JSON.parse(data._server_messages)[0]).message; throw new Error(message); }
+      location.assign(data.message);
+    } catch (err) { status.textContent = err.message; button.disabled = false; }
+  };
+})();
+</script>
+{% elif directory_name %}
+{% if record_title!=directory_name %}<p>{{ directory_name|e }}</p>{% endif %}
+{% for heading, fields in record_groups %}<details {{ 'open' if loop.first }}><summary>{{ heading|e }}</summary><dl>{% for label,value in fields %}<div><dt>{{ label|e }}</dt><dd>{{ value|striptags|e }}</dd></div>{% endfor %}</dl></details>{% endfor %}
+<p><a class="btn" href="{{ directory_url|e }}">Danh sách {{ title|lower|e }}</a></p>
+{% else %}<form method="get"><input type="hidden" name="view" value="records"><input type="hidden" name="dt" value="{{ directory_dt|e }}"><label>Tìm kiếm<input class="input" name="q" value="{{ search|e }}"></label><button class="btn">Tìm</button></form><div class="table-wrap"><table><thead><tr><th>Hồ sơ</th><th>Chi tiết</th></tr></thead><tbody>{% for name,details,link in directory_rows %}<tr><td><a href="{{ link|e }}">{{ name|e }}</a></td><td>{{ details|e }}</td></tr>{% else %}<tr><td colspan="2">Chưa có hồ sơ phù hợp.</td></tr>{% endfor %}</tbody></table></div>{% if back_url %}<a href="{{ back_url|e }}">Trang trước</a>{% endif %} {% if more_url %}<a href="{{ more_url|e }}">Trang sau</a>{% endif %}
+{% endif %}</section>

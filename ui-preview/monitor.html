@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="monitor">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giám sát điều phối — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content monitor-page">
+        <!-- Active Trips -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Chuyến đang vận hành</h2>
+              <p class="card-sub">Theo dõi tín hiệu và cảnh báo theo phương tiện</p>
+            </div>
+            <div class="monitor-tools">
+              <input class="input" id="mon-search" type="search" aria-label="Tìm chuyến, xe hoặc tài xế" placeholder="Tìm chuyến, xe hoặc tài xế..." oninput="renderMonitor()" />
+              <select class="select" id="mon-filter" aria-label="Lọc chuyến theo cảnh báo" onchange="renderMonitor()">
+                <option value="all">Tất cả chuyến</option>
+                <option value="attention">Cần chú ý</option>
+                <option value="off_route">Lệch tuyến</option>
+                <option value="signal_lost">Mất tín hiệu</option>
+              </select>
+            </div>
+          </div>
+          <div class="trip-board" id="mon-list"></div>
+        </div>
+
+        <!-- GPS Incident Table + Detail -->
+        <div class="grid-2-1">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Hồ sơ xử lý cảnh báo</h2>
+                <p class="card-sub">Bấm vào một sự cố để xem nhật ký chi tiết và cập nhật xử lý</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã sự cố</th><th>Loại cảnh báo</th><th>Xe / Chuyến</th><th>Tình trạng GPS</th><th>Trạng thái</th></tr></thead>
+                <tbody id="inc-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" id="inc-detail"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script>
+renderLayout('monitor', 'Điều phối / Giám sát chuyến', '<a class="btn btn-sm" href="fleet.html">Xem đội xe</a>');
+
+    const trips = [
+      { id: 'DP-TRIP-2026-00012', vehicle: '51D-386.72', driver: 'Trần Quang Minh', alert: 'off_route', alertText: 'Lệch tuyến (+340m tại Q.1)', signal: 'Online · 12s trước' },
+      { id: 'DP-TRIP-2026-00011', vehicle: '51C-702.18', driver: 'Nguyễn Văn Hùng', alert: 'signal_lost', alertText: 'Mất tín hiệu GPS (> 3 phút)', signal: 'Offline · 4p trước' },
+      {id:'DP-TRIP-2026-00010',vehicle:'51D-229.45',driver:'Võ Hoàng Nam',alert:'ok',alertText:'Đúng tuyến · 36 km/h',signal:'Online · 4s trước'}
+    ];
+    const incidents = [
+      {id:'GPS-INC-2026-00019', title:'Lệch tuyến',trip:trips[0].vehicle+' · '+trips[0].id, gps:'Điều kiện GPS còn tồn tại',status:'Open',log:['16:54 · Hệ thống · Phát hiện lệch tuyến +340m']},
+      {id:'GPS-INC-2026-00018', title:'Mất tín hiệu',trip:trips[1].vehicle+' · '+trips[1].id, gps:'Điều kiện GPS còn tồn tại',status:'Acknowledged',log:['Hệ thống · Mất tín hiệu GPS']},
+      {id:'GPS-INC-2026-00017', title:'Dừng lâu',trip:'51D-229.45 · DP-TRIP-2026-00009', gps:'Điều kiện đã kết thúc',status:'Resolved',log:['Hệ thống · Đã kết thúc cảnh báo']}
+    ];
+    let selectedInc=0;
+    function renderMonitor() {
+      const q=document.getElementById('mon-search').value.trim().toLowerCase();
+      const f=document.getElementById('mon-filter').value;
+      const rows = trips.filter(t =>
+        [t.id, t.vehicle, t.driver].join(' ').toLowerCase().includes(q) &&
+        (f === 'all' || (f === 'attention' ? t.alert !== 'ok' : t.alert === f))
+      );
+      document.getElementById('mon-list').innerHTML = rows.map(t => `
+        <article class="trip-tile">
+          <div>
+            <h3>${t.vehicle}</h3><small>${t.id}</small>
+            <div class="card-sub">Tài xế: ${t.driver} · ${t.signal}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge ${t.alert === 'ok' ? 'badge-green' : t.alert === 'off_route' ? 'badge-red' : 'badge-amber'}"><span class="badge-dot"></span>${t.alertText}</span>
+            ${t.id === 'DP-TRIP-2026-00012' ? '<a href="tracking.html" class="btn btn-sm">Bản đồ ↗</a>' : ''}
+          </div>
+        </article>
+      `).join('') || '<p>Không có chuyến phù hợp.</p>';
+    }
+
+    function renderIncidents() {
+      const map = { Open: ['badge-red', 'Chưa tiếp nhận'], Acknowledged: ['badge-blue', 'Đã tiếp nhận'], Resolved: ['badge-green', 'Đã xử lý'] };
+      document.getElementById('inc-tbody').innerHTML = incidents.map((i, idx) => {
+        const [cls, label] = map[i.status];
+        return `<tr style="cursor:pointer;${idx === selectedInc ? 'background:var(--primary-soft);' : ''}" onclick="selectInc(${idx})">
+          <td class="mono"><strong>${i.id}</strong></td>
+          <td>${i.title}</td>
+          <td class="mono">${i.trip}</td>
+          <td>${i.gps}</td>
+          <td><span class="badge ${cls}"><span class="badge-dot"></span>${label}</span></td>
+        </tr>`;
+      }).join('');
+      renderIncDetail();
+    }
+
+    function selectInc(idx) {
+      selectedInc = idx;
+      renderIncidents();
+    }
+
+
+    function renderIncDetail() {
+      const i = incidents[selectedInc];
+      document.getElementById('inc-detail').innerHTML = `<h2 class="card-title mono">${i.id}</h2><p class="card-sub">${i.title} · ${i.trip}</p><p>${i.gps}</p>${i.log.map(entry=>'<p class="field-box">'+entry+'</p>').join('')}<div class="grid-2"><button class="btn" onclick="updateIncident('Acknowledged')" ${i.status==='Open'?'':'disabled'}>Tiếp nhận</button><button class="btn btn-primary" onclick="updateIncident('Resolved')" ${i.status==='Resolved'?'disabled':''}>Đánh dấu Đã xử lý</button></div>`;
+    }
+    function updateIncident(status) {
+      const i=incidents[selectedInc];
+      i.status=status;
+      i.log.push(status==='Resolved'?'Điều phối · Đã xử lý':'Điều phối · Đã tiếp nhận');
+      renderIncidents();
+    }
+    renderMonitor();
+    renderIncidents();
+</script></body>
+</html>

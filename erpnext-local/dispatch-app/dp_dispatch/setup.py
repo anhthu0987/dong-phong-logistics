@@ -7,6 +7,7 @@ def install():
     add_module_defs('dp_dispatch', ignore_if_duplicate=True)
     create_custom_fields({
         'Vehicle':[
+            dict(fieldname='custom_vehicle_photo',label='Ảnh xe',fieldtype='Attach Image',insert_after='custom_technical_status'),
             dict(fieldname='custom_payload_capacity_kg',label='Tải trọng (kg)',fieldtype='Float',non_negative=1,insert_after='model',description='Tải trọng tối đa của xe; phải lớn hơn khối lượng hàng của chuyến.'),
             dict(fieldname='custom_technical_status',label='Tình trạng kỹ thuật',fieldtype='Select',options='Available\nUnder Maintenance\nOut of Service',default='Available',insert_after='custom_payload_capacity_kg',description='Chỉ xe ở trạng thái Available mới được phân chuyến.'),
         ],
@@ -49,6 +50,7 @@ def install():
             dict(fieldname='quotation',label='Báo giá nguồn',fieldtype='Link',options='Quotation',insert_after='customer',read_only=1,description='Báo giá khách đã xác nhận; dùng để đối chiếu cước và dịch vụ.'),
         ],
         'Quotation': [
+            dict(fieldname='custom_freight_calculation',label='Chi tiết tính cước theo km',fieldtype='Code',options='JSON',read_only=1,no_copy=1,insert_after='terms'),
             dict(fieldname='custom_customer_accepted',label='Khách hàng đã đồng ý báo giá',fieldtype='Check',default=0,allow_on_submit=1,insert_after='customer_name',description='Chỉ đánh dấu sau khi khách xác nhận đồng ý. Trạng thái Open chỉ có nghĩa báo giá còn mở, không đồng nghĩa khách đã chấp nhận.'),
             dict(fieldname='delivery_order',label='Đơn vận chuyển được tạo',fieldtype='Link',options='Delivery Order',read_only=1,allow_on_submit=1,insert_after='custom_customer_accepted',description='Đơn vận chuyển được tạo từ báo giá này; dòng hàng được liên kết với từng Quotation Item.'),
         ],

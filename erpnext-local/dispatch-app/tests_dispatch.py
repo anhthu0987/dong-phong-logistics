@@ -86,4 +86,8 @@ def run():
     print(json.dumps(result,ensure_ascii=False))
     return result
 
-run()
+# Exercise legacy trip resource validation in isolation. The planning integration
+# suite separately checks that production submissions require an approved plan.
+from unittest.mock import patch
+with patch('dp_dispatch.planning.require_plan'):
+    run()

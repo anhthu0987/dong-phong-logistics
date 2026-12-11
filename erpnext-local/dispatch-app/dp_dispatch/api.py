@@ -23,6 +23,37 @@ WEIGHT_TO_KG = {
 }
 
 
+def address_label(row):
+    return ", ".join(str(value).strip() for value in (row.address_line1, row.address_line2, row.city, row.country) if value)
+
+
+def copy_freight_addresses(source, target):
+    import json
+    from dp_dispatch.coordinates import valid_pair
+    try:
+        freight = json.loads(source.get("custom_freight_calculation") or "{}")
+    except (ValueError, TypeError):
+        return
+    if not isinstance(freight, dict):
+        return
+    for key, link, text in (("pickup", "pickup_address_link", "pickup_address"),
+                            ("delivery", "shipping_address", "delivery_address")):
+        name = freight.get(key)
+        if not name or not frappe.db.exists("Address", name):
+            continue
+        address = frappe.get_doc("Address", name)
+        if not address.has_permission("read"):
+            continue
+        address.apply_fieldlevel_read_permissions()
+        if address.disabled or not address.custom_routing_confirmed or not valid_pair(address.custom_latitude, address.custom_longitude):
+            continue
+        target.set(link, address.name)
+        target.set(text, address_label(address))
+        if key == "delivery":
+            target.delivery_city = address.city
+            target.delivery_country = address.country
+
+
 @frappe.whitelist()
 def make_delivery_order_from_quotation(source_name, target_doc=None):
     quotation = frappe.get_doc("Quotation", source_name)
@@ -54,6 +85,7 @@ def make_delivery_order_from_quotation(source_name, target_doc=None):
             weight_uom = (source_row.weight_uom or "").strip().lower()
             target_row.weight_kg = round(weight * WEIGHT_TO_KG.get(weight_uom, 0), 6)
 
+        copy_freight_addresses(source, target)
         target.shipping_fee = flt(source.grand_total)
         target.instructions = (
             f"Tạo từ báo giá {source.name}. Kiểm tra người gửi/người nhận, địa chỉ, "

@@ -1,0 +1,99 @@
+{
+  "doctype": "DocType",
+  "name": "Freight Tariff",
+  "module": "DP Transport Orders",
+  "autoname": "format:FT-{#####}",
+  "title_field": "route_name",
+  "show_title_field_in_link": 1,
+  "search_fields": "route_name,company",
+  "track_changes": 1,
+  "fields": [
+    {
+      "fieldname": "route_name",
+      "label": "Tên biểu cước",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "Công ty",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "enabled",
+      "label": "Đang áp dụng",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "cost_section",
+      "label": "Hệ số tính cước",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "minimum_cost",
+      "label": "Giá vốn vận chuyển tối thiểu mỗi đơn (đ)",
+      "fieldtype": "Currency",
+      "options": "VND",
+      "precision": "0",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "cost_per_km",
+      "label": "Giá vốn mỗi km đường bộ (đ/km)",
+      "fieldtype": "Currency",
+      "options": "VND",
+      "precision": "2",
+      "non_negative": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "cost_per_kg",
+      "label": "Giá vốn vận chuyển mỗi kg (đ)",
+      "fieldtype": "Currency",
+      "options": "VND",
+      "precision": "2",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "handling_per_package",
+      "label": "Chi phí xử lý mỗi kiện (đ)",
+      "fieldtype": "Currency",
+      "options": "VND",
+      "precision": "2",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "margin_percent",
+      "label": "Biên lãi mục tiêu trên doanh thu (%)",
+      "fieldtype": "Percent",
+      "default": "0",
+      "description": "Giá vốn = max(mức tối thiểu, km × giá vốn/km + kg × giá vốn/kg) + số kiện × phí xử lý. Giá trước thuế = giá vốn / (1 − biên lãi)."
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Sales User",
+      "read": 1
+    }
+  ],
+  "engine": "InnoDB"
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="sales">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bán hàng & Báo giá — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content sales-page">
+        <section class="card quote-register">
+          <header class="card-header"><h2 class="card-title">Danh sách báo giá</h2><input class="input" type="search" id="qtn-search" aria-label="Tìm báo giá" placeholder="Tìm mã báo giá, khách hàng…" oninput="renderQtn()"></header>
+          <div id="quote-filters" aria-label="Lọc theo trạng thái" role="group"></div>
+          <div class="table-wrap"><table><thead><tr><th>Mã báo giá</th><th>Khách hàng</th><th>Dịch vụ</th><th>Kiện × kg</th><th>Tổng cước</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="qtn-tbody"></tbody></table></div>
+        </section>
+        <dialog id="quote-detail" class="quote-drawer" aria-labelledby="detail-id"><header class="card-header"><h2 class="card-title" id="detail-id"></h2><button type="button" class="btn" onclick="this.closest('dialog').close()">Đóng</button></header><div id="detail-body"></div></dialog>
+      </main>
+    </div>
+  </div>
+  
+  
+  <dialog id="quote-dialog" class="quote-dialog" aria-labelledby="quote-title">
+    <form id="quote-form">
+      <header class="quote-head"><h2 id="quote-title">Tạo báo giá vận chuyển</h2><button type="button" class="quote-close" aria-label="Đóng" onclick="this.closest('dialog').close()">×</button></header>
+      <div class="quote-body">
+        <section class="quote-inputs">
+          <div class="quote-picker">
+            <label for="pick-customer">Khách hàng</label>
+            <div class="picker-field"><input id="pick-customer" name="customer" required maxlength="120" placeholder="Tìm hoặc nhập tên khách hàng" aria-autocomplete="list" class="input" role="combobox" aria-expanded="false" aria-controls="options-customer" autocomplete="off"><span aria-hidden="true"></span></div>
+            <div class="picker-menu" id="options-customer" role="listbox" aria-label="Khách hàng" hidden></div>
+          </div>
+          <div class="quote-picker">
+            <label for="pick-service">Dịch vụ vận chuyển</label>
+            <div class="picker-field"><input id="pick-service" readonly value="Bao bì carton" class="input" role="combobox" aria-expanded="false" aria-controls="options-service" autocomplete="off"><span aria-hidden="true"></span></div>
+            <div class="picker-menu" id="options-service" role="listbox" aria-label="Dịch vụ vận chuyển" hidden></div>
+          </div>
+          <input type="hidden" name="item" value="VC-BAO-BI-CARTON">
+          <div class="quote-fields"><label>Số kiện<input class="input" name="qty" type="number" min="1" max="1000000" required placeholder="0"></label><label>Khối lượng mỗi kiện (kg)<input class="input" name="kg" type="number" min="0.001" step="0.001" max="1000000" required placeholder="0"></label></div>
+          <label>Đơn giá mỗi kiện (đ)<input class="input" name="rate" type="number" min="1" max="1000000000" required placeholder="Nhập đơn giá"></label>
+        </section>
+        <aside class="quote-recap"><h3>Tóm tắt báo giá</h3><dl><dt>Dịch vụ</dt><dd id="recap-service"></dd><dt>Số kiện</dt><dd id="recap-qty"></dd><dt>Tổng khối lượng</dt><dd id="recap-weight"></dd></dl><small id="standard-rate">Đơn giá chuẩn carton · 50.000 đ/kiện</small><div class="quote-total"><span>Tổng cước</span><strong id="quote-total" aria-live="polite"></strong></div></aside>
+      </div>
+      <footer class="quote-actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Hủy</button><button class="btn btn-primary">Lập báo giá</button></footer>
+    </form>
+  </dialog>
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/quotations.js"></script>
+<script src="assets/sales.js"></script><template>
+{% macro quotation_form() %}
+<section class="card sales-page"><div class="card-header"><h2 class="card-title">{{ quote_name|default("Tạo báo giá vận chuyển")|e }}</h2><a class="btn btn-sm" href="?view=sales">Danh sách báo giá</a></div>
+{% if create_quote %}
+<form id="quotation-form"><div class="grid-2"><label>Khách hàng<input required class="input" name="customer" data-link="Customer" list="customers" autocomplete="off"><datalist id="customers"></datalist></label>
+<label>Công ty<input required class="input" name="company" value="{{ default_company|e }}" data-link="Company" list="companies" autocomplete="off"><datalist id="companies"></datalist></label></div>
+{% if "records" in links %}<a class="btn btn-sm" target="_blank" rel="noopener" href="?view=records&amp;dt=Address">Mở sổ địa chỉ</a>{% endif %}
+<div class="grid-2"><label>Địa chỉ lấy hàng<input class="input" required name="pickup" data-link="Address" list="pickups"><datalist id="pickups"></datalist></label><label>Địa chỉ giao hàng<input class="input" required name="delivery" data-link="Address" list="deliveries"><datalist id="deliveries"></datalist></label></div>
+<h3 class="card-title">Hàng hóa và dịch vụ</h3><div id="lines"></div>
+<div class="grid-2"><label>Có hiệu lực đến<input class="input" type="date" name="valid_till"></label><label>Điều khoản<textarea class="input" name="terms"></textarea></label></div><template id="quote-line"><div class="card grid-4"><label>Dịch vụ<input class="input" required name="item_code" data-link="Item" autocomplete="off"><datalist></datalist></label><label>Số kiện<input class="input" name="qty" type="number" required min="1" step="1"></label><label>Khối lượng mỗi đơn vị (kg)<input class="input" name="kg" required type="number" min="0.000001" step="any"></label><button type="button" class="btn remove">Xóa dòng</button></div></template>
+<button type="button" class="btn" id="calculate-freight">Tính cước theo km</button><p><output id="freight-subtotal" aria-live="polite"></output></p><button type="button" class="btn" id="add-line">Thêm dòng</button> <button class="btn btn-primary">Lưu báo giá nháp</button></form>
+{% else %}{% if quote_details %}<dl>{% for label, value in quote_details %}<div><dt>{{ label|e }}</dt><dd>{{ value|striptags|e }}</dd></div>{% endfor %}</dl>{% endif %}<p>{{ quote_customer|e }}</p>{% if customer_url %}<a class="btn btn-sm" href="{{ customer_url|e }}">Hồ sơ khách hàng</a>{% endif %}<table><thead><tr><th>Dịch vụ</th>{% if freight_quote %}<th>Số kiện</th><th>Khối lượng mỗi kiện</th>{% else %}<th>Số lượng</th><th>Đơn vị</th><th>Đơn giá</th>{% endif %}<th>Thành tiền</th></tr></thead><tbody>{% for row in quote_items %}<tr>{% for v in row %}<td>{{ v|e }}</td>{% endfor %}</tr>{% endfor %}</tbody></table><p><strong>Tổng cước · {{ quote_total|e }}</strong></p>
+{% if can_submit or can_accept %}<button class="btn btn-primary" id="confirm-quote" data-action="{{ 'submit' if can_submit else 'accept' }}" data-name="{{ quote_name|e }}" data-modified="{{ version|e }}">{{ 'Xác nhận báo giá' if can_submit else 'Ghi nhận khách đã đồng ý' }}</button>{% endif %}
+{% endif %}<p id="quote-message" role="status"></p></section>
+<script>
+const msg = document.getElementById('quote-message');
+async function call(method,args) {
+  const response = await fetch('/api/method/'+method,{method:'POST',headers:{'X-Frappe-CSRF-Token':document.getElementById('logout').dataset.token},body:new URLSearchParams(args)});
+  const data = await response.json();
+  if (!response.ok || data.exc) {
+    let reason = 'ERPNext chưa xử lý được yêu cầu.';
+    try { reason = JSON.parse(JSON.parse(data._server_messages)[0]).message || reason; } catch {}
+    throw new Error(reason);
+  }
+  return data.message;
+}
+const form = document.getElementById('quotation-form');
+if (form) {
+  let serial = 0;
+  let version = '', revision = 0;
+  const output = document.getElementById('freight-subtotal');
+  function invalidate() { revision++; version=''; output.textContent=''; }
+  function lines() {
+    return Array.from(document.getElementById('lines').children, row =>
+      Object.fromEntries(Array.from(row.querySelectorAll('input'), i => [i.name,i.value])));
+  }
+  function pricingArgs() {
+    return {company:form.elements.company.value, pickup:form.elements.pickup.value,
+      delivery:form.elements.delivery.value, lines:JSON.stringify(lines())};
+  }
+  form.addEventListener('input', invalidate);
+  document.getElementById('calculate-freight').onclick = async () => {
+    if (!form.reportValidity()) return;
+    invalidate();
+    const current = revision;
+    try {
+      const quote = await call('dp_dispatch.freight_quote.calculate', pricingArgs());
+      if (current !== revision) return;
+      version = quote.version;
+      output.textContent = `${quote.km} km đường bộ · ${quote.total_kg} kg · Cước trước thuế: ${Number(quote.total).toLocaleString('vi-VN')} đ`;
+      msg.textContent = '';
+    } catch (err) { if (current === revision) msg.textContent = err.message; }
+  };
+  function addLine(){
+    const node = document.getElementById('quote-line').content.cloneNode(true);
+    const list = node.querySelector('datalist');
+    list.id = 'items-' + (++serial);
+    node.querySelector('input').setAttribute('list',list.id);
+    node.querySelector('.remove').onclick = e => {if (form.querySelectorAll('[name=item_code]').length>1) e.target.parentElement.remove();invalidate();};
+    document.getElementById('lines').append(node);invalidate();
+  }
+  addLine(); document.getElementById('add-line').onclick=addLine;
+  async function suggest(e){
+    const input=e.target;
+    if (!input.dataset.link) return;
+    const txt=input.value;
+    try {
+      const args={doctype:input.dataset.link,txt};
+      if (args.doctype==='Price List') args.filters=JSON.stringify({enabled:1,selling:1});
+      if (args.doctype==='Item') args.filters=JSON.stringify({disabled:0,is_sales_item:1});
+      const options=await call('frappe.desk.search.search_link',args);
+      if(input.value===txt && input.list) input.list.replaceChildren(...options.map(o=>new Option(o.label || o.value,o.value)));
+    } catch(err){msg.textContent=err.message;}
+  }
+  form.addEventListener('focusin',suggest);form.addEventListener('input',suggest);
+  form.onsubmit=async e=>{
+    e.preventDefault();const btn=e.submitter;btn.disabled=true;
+    if (!version) {msg.textContent='Hãy tính cước theo km trước khi lưu.';btn.disabled=false;return;}
+    try {const name=await call('dp_dispatch.www.logistics.create_quotation',{company:form.elements.company.value,customer:form.elements.customer.value,valid_till:form.elements.valid_till.value,...pricingArgs(),freight_version:version,terms:form.elements.terms.value});
+      location.assign('?view=sales&quotation='+encodeURIComponent(name));
+    }catch(err){msg.textContent=err.message;btn.disabled=false;}
+  };
+}
+const confirmButton=document.getElementById('confirm-quote');
+if(confirmButton) confirmButton.onclick=async ()=>{
+  if(!window.confirm(confirmButton.textContent+'?')) return;
+  confirmButton.disabled=true;
+  try {await call('dp_dispatch.www.logistics.confirm_quotation',confirmButton.dataset);location.reload();}
+  catch(err){msg.textContent=err.message;confirmButton.disabled=false;}
+};
+</script>
+
+{% endmacro %}
+</template></body></html>

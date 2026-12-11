@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="tracking">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản đồ GPS & ePOD — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content tracking-page">
+        <div class="grid-2-1">
+          <!-- Interactive Vector Map + Telemetry HUD -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Theo dõi chuyến · <span class="mono">DP-TRIP-2026-00012</span></h2>
+                <p class="card-sub">Xe 51D-386.72 · Trần Quang Minh</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <label class="btn btn-sm" style="cursor:pointer;">
+                  <input type="checkbox" id="dev-check" onchange="updateMap()" /> Xem lệch tuyến
+                </label>
+                <button class="btn btn-primary btn-sm" id="play-btn" onclick="togglePlay()">▶ Phát lại lộ trình</button>
+              </div>
+            </div>
+
+            <!-- Telemetry HUD -->
+            <div class="grid-4" style="margin-bottom:14px;">
+              <div class="field-box"><div style="font-size:11px;color:var(--muted);">Tốc độ hiện tại</div><strong class="mono" id="hud-speed">38 km/h</strong></div>
+              <div class="field-box"><div style="font-size:11px;color:var(--muted);">Tải trên xe</div><strong class="mono" id="hud-load">240 / 300 kg</strong></div>
+              <div class="field-box"><div style="font-size:11px;color:var(--muted);">Tọa độ GPS</div><strong class="mono" id="hud-coord">10.788, 106.706</strong></div>
+              <div class="field-box"><div style="font-size:11px;color:var(--muted);">Trạng thái tuyến</div><strong id="hud-route" style="color:var(--success);">Đúng hành lang</strong></div>
+            </div>
+
+            <div style="border:1px solid var(--border);border-radius:12px;background:var(--bg);overflow:hidden;">
+              <svg class="trip-map" role="img" aria-label="Lộ trình các điểm lấy và giao" viewBox="0 0 640 340" style="width:100%;height:320px;display:block;">
+                <image href="assets/hcm-map.webp" width="640" height="340" preserveAspectRatio="xMidYMid slice" opacity=".72"/>
+                <path d="M 110 260 L 210 210 L 390 110 L 490 70 L 310 155 L 250 185 L 290 135" fill="none" stroke="var(--primary)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+                <path id="dev-path" d="M 390 110 L 440 170 L 490 70" fill="none" stroke="var(--danger)" stroke-width="3.5" stroke-dasharray="4 4" opacity="0"/>
+                <circle cx="110" cy="260" r="8" fill="var(--primary)"/><text x="110" y="284" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">1. Đồng Khởi</text>
+                <circle cx="490" cy="70" r="8" fill="var(--success)"/><text x="490" y="52" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">2. Bình Thạnh</text>
+                <circle cx="250" cy="185" r="8" fill="var(--primary)"/><text x="198" y="176" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">3. Hai Bà Trưng</text>
+                <circle cx="290" cy="135" r="8" fill="var(--success)"/><text x="290" y="116" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">4. Cây Điệp</text>
+                <g id="truck" transform="translate(390, 110)">
+                  <circle r="16" fill="var(--primary)" opacity="0.22"/>
+                  <circle r="8" fill="var(--accent)" stroke="#fff" stroke-width="2.5"/>
+                </g>
+              </svg>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+              <input type="range" id="gps-range" min="0" max="100" value="35" oninput="updateMap()" style="flex:1;" />
+              <span class="mono" id="gps-info" style="font-size:12px;">35% · Đang đến Bình Thạnh</span>
+            </div>
+          </div>
+
+          <!-- ePOD Confirmation -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Xác nhận giao nhận (ePOD)</h2>
+                <p class="card-sub">Delivery Confirmation · Kiểm tra ảnh biên nhận & COD</p>
+              </div>
+              <span class="badge badge-blue" id="trip-badge"><span class="badge-dot"></span>In Transit</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="field-box">
+                <div style="display:flex;justify-content:space-between;font-weight:700;"><span>1. Lấy A · Đồng Khởi</span><span class="badge badge-green">12 kiện</span></div>
+                <div class="card-sub">Tải: 240 kg · 08:15</div>
+              </div>
+              <div class="field-box">
+                <div style="display:flex;justify-content:space-between;font-weight:700;"><span>2. Giao A · Bình Thạnh</span><span class="badge badge-green">Thu 600.000 đ</span></div>
+                <div class="card-sub">Lê Thanh Hương · Biên nhận: <strong class="mono" style="color:var(--primary);">bien_nhan_A.jpg</strong></div>
+              </div>
+              <div class="field-box">
+                <div style="display:flex;justify-content:space-between;font-weight:700;"><span>3. Lấy B · Hai Bà Trưng</span><span class="badge badge-green">8 kiện</span></div>
+                <div class="card-sub">Tải: 160 kg · 09:10</div>
+              </div>
+              <div class="field-box">
+                <div style="display:flex;justify-content:space-between;font-weight:700;"><span>4. Giao B · Cây Điệp</span><span class="badge badge-amber" id="stop4-badge">Chờ duyệt</span></div>
+                <div class="card-sub">Phạm Thu Hà · Cước cần thu 400.000 đ</div>
+              </div>
+              <a class="btn" href="mobile/index.html">Xem xác nhận của tài xế</a>
+              <button id="approve-trip" class="btn btn-success" disabled onclick="completeTrip()">System Manager · Duyệt hoàn tất chuyến</button>
+              <a href="accounts.html" class="btn">Chuyển sang Kế toán &amp; Đối soát →</a>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script>
+renderLayout('tracking', 'Điều phối / Theo dõi chuyến');
+    const pts = [
+      [110, 260, '0% · Xuất phát Đồng Khởi', '240 / 300 kg', '10.777, 106.701'],
+      [210, 210, '18% · Rời Q.1 hướng Bình Thạnh', '240 / 300 kg', '10.785, 106.704'],
+      [390, 110, '35% · Đang đến Bình Thạnh', '240 / 300 kg', '10.794, 106.708'],
+      [490, 70,  '52% · Đã giao đơn A (0 kg)', '0 / 300 kg', '10.801, 106.712'],
+      [310, 155, '72% · Hướng về Hai Bà Trưng', '0 / 300 kg', '10.789, 106.700'],
+      [250, 185, '86% · Đã lấy đơn B (160 kg)', '160 / 300 kg', '10.785, 106.694'],
+      [290, 135, '100% · Đã giao đơn B tại Cây Điệp', '0 / 300 kg', '10.789, 106.698']
+    ];
+    let timer = null;
+    function updateMap() {
+      const v = Number(document.getElementById('gps-range').value);
+      const dev = document.getElementById('dev-check').checked;
+      const idx = Math.min(pts.length - 1, Math.floor((v / 100) * (pts.length - 1)));
+      let [x, y, txt, load, coord] = pts[idx];
+      if (dev && v >= 25 && v <= 60) {
+        x = 440; y = 170; txt = v + '% · LỆCH TUYẾN (+340m)';
+        document.getElementById('hud-route').textContent = 'Lệch tuyến (+340m)';
+        document.getElementById('hud-route').style.color = 'var(--danger)';
+      } else {
+        document.getElementById('hud-route').textContent = 'Đúng hành lang';
+        document.getElementById('hud-route').style.color = 'var(--success)';
+      }
+      document.getElementById('truck').setAttribute('transform', `translate(${x}, ${y})`);
+      document.getElementById('gps-info').textContent = txt;
+      document.getElementById('hud-load').textContent = load;
+      document.getElementById('hud-coord').textContent = coord;
+      document.getElementById('dev-path').setAttribute('opacity', dev ? '1' : '0');
+    }
+    function togglePlay() {
+      const b = document.getElementById('play-btn');
+      if (timer) { clearInterval(timer); timer = null; b.textContent = '▶ Phát lại lộ trình'; return; }
+      b.textContent = '⏸ Tạm dừng';
+      timer = setInterval(() => {
+        const r = document.getElementById('gps-range');
+        r.value = (Number(r.value) + 5) % 105;
+        updateMap();
+      }, 450);
+    }
+    function completeTrip() {
+      advanceDemo('completed');
+      renderCompletion();
+    }
+    function renderCompletion() {
+      const delivered = demoReached('delivered');
+      document.getElementById('approve-trip').disabled = demoStage() !== 'requested';
+      document.getElementById('trip-badge').textContent = demoReached('completed') ? 'Completed' : demoReached('requested') ? 'Requested · Chờ duyệt' : demoReached('started') ? 'Đang chạy' : demoReached('released') ? 'Chờ xuất phát' : 'Chưa phát hành';
+      document.getElementById('stop4-badge').textContent = delivered ? 'Đã thu 400.000 đ' : 'Chờ giao nhận';
+      document.getElementById('stop4-badge').className = delivered ? 'badge badge-green' : 'badge badge-amber';
+    }
+    renderCompletion();
+updateMap();
+</script></body>
+</html>

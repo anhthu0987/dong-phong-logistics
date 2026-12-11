@@ -46,7 +46,7 @@ def geometry(data,result,seconds):
     vehicles={v['name']:i for i,v in enumerate(data['vehicles'])}
     for route in result['routes']:
         start=vehicles[route['vehicle']]
-        indexes=[start]+[s['node'] for s in route['stops']]+[start]
+        indexes=[start]+[s['node'] for s in route['stops']]+[route.get('end_node',start)]
         segments=[]
         for a,b in zip(indexes,indexes[1:]):
             response=call('route',[points[a],points[b]],overview='full',geometries='geojson',steps='false')

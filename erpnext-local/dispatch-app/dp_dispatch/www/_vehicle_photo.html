@@ -1,0 +1,64 @@
+<dialog id="vehicle-photo-dialog" class="quote-dialog" style="width:min(420px,92vw);padding:20px" aria-labelledby="vehicle-photo-title">
+  <form style="display:grid;gap:16px">
+    <h2 class="card-title" id="vehicle-photo-title"></h2>
+    <label>Chọn ảnh xe<input class="input" type="file" name="photo" required accept="image/jpeg,image/png,image/webp"></label>
+    <img hidden alt="Ảnh xe đã chọn" style="width:100%;max-height:220px;object-fit:contain">
+    <p hidden role="alert"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn">Hủy</button><button class="btn btn-primary" type="submit">Lưu ảnh</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  const dialog = document.getElementById('vehicle-photo-dialog');
+  const form = dialog.querySelector('form'), input = form.elements.photo;
+  const preview = form.querySelector('img'), error = form.querySelector('[role=alert]');
+  const save = form.querySelector('[type=submit]'), cancel = form.querySelector('[type=button]');
+  let url;
+  document.querySelectorAll('[data-vehicle-photo]').forEach(button => button.addEventListener('click', () => {
+    dialog.dataset.vehicle = button.dataset.vehiclePhoto;
+    dialog.querySelector('h2').textContent = button.textContent.trim() + ' · ' + button.dataset.plate;
+    dialog.showModal();
+  }));
+  cancel.onclick = () => dialog.close();
+  dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
+  dialog.onclose = () => {
+    form.reset();
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+    preview.removeAttribute('src');
+    preview.hidden = error.hidden = true;
+  };
+  input.onchange = () => {
+    if (url) URL.revokeObjectURL(url);
+    url = input.files.length ? URL.createObjectURL(input.files[0]) : null;
+    preview.hidden = !url;
+    if (url) preview.src = url;
+    error.hidden = true;
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const data = new FormData(form);
+    data.set('vehicle', dialog.dataset.vehicle);
+    save.disabled = cancel.disabled = input.disabled = true;
+    save.textContent = 'Đang lưu…';
+    try {
+      const response = await fetch('/api/method/dp_dispatch.www._operations.save_vehicle_photo', {
+        method:'POST', body:data, headers:{'X-Frappe-CSRF-Token':document.getElementById('logout').dataset.token}
+      });
+      const result = await response.json();
+      if (!response.ok || !result.message) {
+        let reason = 'Chưa lưu được ảnh xe.';
+        if (result._server_messages) reason = JSON.parse(JSON.parse(result._server_messages)[0]).message;
+        throw new Error(reason);
+      }
+      location.reload();
+    } catch (failure) {
+      error.textContent = failure.message;
+      error.hidden = false;
+      save.disabled = cancel.disabled = input.disabled = false;
+      save.textContent = 'Lưu ảnh';
+    }
+  };
+})();
+</script>

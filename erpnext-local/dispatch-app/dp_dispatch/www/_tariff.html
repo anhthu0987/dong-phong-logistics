@@ -1,0 +1,39 @@
+{% if tariffs|length > 1 %}<form method="get" class="card"><input type="hidden" name="view" value="tariffs"><label>Chọn biểu cước<select class="select" name="selected">{% for t in tariffs %}<option value="{{ t.name|e }}" {{ 'selected' if tariff and t.name==tariff.name }}>{{ t.company|e }} · {{ t.route_name|e }}</option>{% endfor %}</select></label><button class="btn">Xem</button></form>{% endif %}
+{% if tariff %}
+<section class="card"><header class="card-header"><div><h2 class="card-title">{{ tariff.route_name|e }}</h2><p>{{ tariff.company|e }} · {{ tariff.name|e }}</p></div><strong>{{ 'Đang áp dụng' if tariff.enabled else 'Ngừng áp dụng' }}</strong></header>
+<form id="tariff-rates" data-name="{{ tariff.name|e }}" data-modified="{{ tariff.modified|string|e }}">
+<div class="grid-2">{% for field,label in tariff_fields %}<label>{{ label|e }}<input class="input" required type="number" step="{{ '1' if field=='minimum_cost' else '0.01' }}" min="{{ '0.01' if field=='cost_per_km' else '0' }}" {% if field=='margin_percent' %}max="99.99"{% endif %} name="{{ field|e }}" value="{{ tariff.get(field) or 0 }}" {{ 'readonly' if not tariff_edit }}></label>{% endfor %}</div>
+{% if tariff_edit %}<button class="btn btn-primary">Lưu hệ số</button>{% endif %}<output role="status"></output></form></section>
+{% if tariff.enabled %}<section class="card"><h2 class="card-title">Tính thử theo biểu cước đã lưu</h2><form id="tariff-check"><div class="grid-2">
+<label>Quãng đường bộ (km)<input class="input" required type="number" min="0.001" step="any" name="km"></label><label>Số kiện<input class="input" required type="number" min="1" step="1" name="packages"></label><label>Tổng khối lượng (kg)<input class="input" required type="number" min="0.001" step="any" name="total_kg"></label></div><button class="btn">Tính cước</button> <output role="status"></output></form></section>{% endif %}
+<script>
+(() => {
+  const rates=document.getElementById('tariff-rates');
+  function bind(form,method,args,done) {
+    if (!form) return;
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const button=form.querySelector('button');
+      if (!button || button.disabled) return;
+      const output=form.querySelector('output');
+      button.disabled=true;
+      output.textContent='Đang xử lý…';
+      try {
+        const res=await fetch('/api/method/'+method,{method:'POST',headers:{'X-Frappe-CSRF-Token':document.getElementById('logout').dataset.token},body:new URLSearchParams(args())});
+        const data=await res.json();
+        if (!res.ok || data.exc) {
+          let message='Yêu cầu chưa thực hiện được.';
+          if(data._server_messages) message=JSON.parse(JSON.parse(data._server_messages)[0]).message;
+          throw new Error(message);
+        }
+        output.textContent=done(data.message);
+      } catch(err) {output.textContent=err.message;}
+      finally {button.disabled=false;}
+    };
+  }
+  bind(rates,'dp_dispatch.www.logistics.update_tariff',()=>({name:rates.dataset.name,modified:rates.dataset.modified,values:JSON.stringify(Object.fromEntries(new FormData(rates)))}),version=>{rates.dataset.modified=version;return 'Đã lưu hệ số.';});
+  const check=document.getElementById('tariff-check');
+  bind(check,'dp_dispatch.dp_transport_orders.doctype.freight_tariff.freight_tariff.estimate',()=>({name:rates.dataset.name,...Object.fromEntries(new FormData(check))}),price=>'Cước trước thuế · '+new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(price));
+})();
+</script>
+{% else %}<section class="card">Chưa có biểu cước để hiển thị.</section>{% endif %}

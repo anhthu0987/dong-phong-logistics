@@ -1,0 +1,55 @@
+<section class="card quote-register">
+  <header class="card-header"><h2 class="card-title">Danh sách báo giá</h2>
+    {% if tariff_url %}<a class="btn" href="{{ tariff_url|e }}">Bảng giá cước vận chuyển</a>{% endif %}
+    <form method="get"><input type="hidden" name="view" value="sales"><input type="hidden" name="stage" value="{{ stage|e }}">
+      <input class="input" type="search" name="q" value="{{ search|e }}" aria-label="Tìm báo giá" placeholder="Tìm mã báo giá, khách hàng…"></form>
+  </header>
+  <div id="quote-filters" aria-label="Lọc theo trạng thái" role="group">{% for label,count,url,selected in tabs %}
+    <button class="btn btn-sm" type="button" data-url="{{ url|e }}" aria-pressed="{{ 'true' if selected else 'false' }}">{{ label|e }}</button>
+  {% endfor %}</div>
+  <div class="table-wrap"><table><thead><tr><th>Mã báo giá</th><th>Khách hàng</th><th>Dịch vụ</th><th>Số lượng × khối lượng</th><th>Tổng cước</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+  <tbody>{% for q in sales_rows %}<tr>
+    <td><button class="quote-code" data-detail="{{ loop.index }}">{{ q.name|e }}</button></td><td>{{ q.customer|e }}</td>
+    <td>{% for line in q.lines %}<div>{{ line.label|e }}</div>{% endfor %}</td>
+    <td>{% for line in q.lines %}<div>{{ line.qty|e }} {{ line.unit|e }}{% if line.mass %} × {{ line.mass|e }}{% endif %}</div>{% endfor %}</td>
+    <td>{{ q.total|e }}</td><td><span class="badge badge-{{ q.color }}">{{ q.state|e }}</span></td>
+    <td>{% if q.url %}<a class="btn btn-sm" href="{{ q.url|e }}">{{ q.action|e }}</a>{% else %}<button class="btn btn-sm" data-detail="{{ loop.index }}">{{ 'Ghi nhận phản hồi' if q.pending else 'Xem báo giá' }}</button>{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="7">Không có báo giá phù hợp.</td></tr>{% endfor %}</tbody></table></div>
+  {% if back_url %}<a class="btn btn-sm" href="{{ back_url|e }}">Trang trước</a>{% endif %}{% if more_url %}<a class="btn btn-sm" href="{{ more_url|e }}">Trang sau</a>{% endif %}
+</section>
+<dialog id="quote-detail" class="quote-drawer" aria-labelledby="detail-id"><header class="card-header"><h2 class="card-title" id="detail-id"></h2><button type="button" class="btn" id="close-detail">Đóng</button></header><div id="detail-body"></div><p role="status"></p></dialog>
+{% for q in sales_rows %}
+<template id="detail-{{ loop.index }}" data-title="{{ q.name|e }}"><dl><dt>Khách hàng</dt><dd>{{ q.customer|e }}</dd><dt>Liên hệ</dt><dd>{{ (q.contact or 'Chưa có thông tin')|e }}</dd><dt>Trạng thái</dt><dd>{{ q.state|e }}</dd>
+{% for line in q.lines %}<dt>Dịch vụ</dt><dd>{{ line.label|e }}</dd><dt>Mã dịch vụ</dt><dd>{{ line.code|e }}</dd><dt>Số lượng</dt><dd>{{ line.qty|e }} {{ line.unit|e }}</dd><dt>Khối lượng mỗi đơn vị</dt><dd>{{ (line.mass or '—')|e }}</dd><dt>{{ 'Thành tiền' if line.line_total else 'Đơn giá' }}</dt><dd>{{ (line.line_total or line.rate)|e }}</dd>{% endfor %}
+<dt>Tổng cước</dt><dd>{{ q.total|e }}</dd></dl>
+{% if q.pending %}<button class="btn btn-primary" data-name="{{ q.name|e }}" data-modified="{{ q.modified|e }}">Ghi nhận khách đã đồng ý</button>
+{% elif q.url %}<a class="btn btn-sm" href="{{ q.url|e }}">{{ q.action|e }}</a>
+{% else %}<a class="btn btn-sm" href="{{ q.detail_url|e }}">Mở chứng từ</a>{% endif %}</template>
+{% endfor %}
+<script>
+const drawer=document.getElementById('quote-detail');
+document.querySelectorAll('#quote-filters button').forEach(button=>button.onclick=()=>location.assign(button.dataset.url));
+document.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>{
+  const source=document.getElementById('detail-'+button.dataset.detail);
+  document.getElementById('detail-id').textContent=source.dataset.title;
+  document.getElementById('detail-body').replaceChildren(source.content.cloneNode(true));
+  drawer.querySelector('[role=status]').textContent='';
+  drawer.showModal();
+});
+document.getElementById('close-detail').onclick=()=>drawer.close();
+drawer.addEventListener('click',async event=>{
+  const button=event.target.closest('button[data-name]');
+  if(!button) return;
+  button.disabled=true;
+  try {
+    const response=await fetch('/api/method/dp_dispatch.www.logistics.confirm_quotation',{method:'POST',headers:{'X-Frappe-CSRF-Token':document.getElementById('logout').dataset.token},body:new URLSearchParams({...button.dataset,action:'accept'})});
+    const result=await response.json();
+    if(!response.ok || !result.message){
+      let message='ERPNext chưa ghi nhận phản hồi.';
+      try{message=JSON.parse(JSON.parse(result._server_messages)[0]).message || message;}catch{}
+      throw new Error(message);
+    }
+    location.reload();
+  } catch(error){drawer.querySelector('[role=status]').textContent=error.message;button.disabled=false;}
+});
+</script>

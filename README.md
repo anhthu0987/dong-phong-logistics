@@ -47,3 +47,14 @@ Có thể truy cập ERPNext từ xa khi máy chủ đang bật, bộ container 
 
 ## Cẩn trọng cấu hình riêng
 Không commit `.env`, mật khẩu cá nhân, bản backup dữ liệu thật hoặc thư mục `osrm-data/` vào Git.
+
+## App Tài xế Android
+
+Mở thư mục `driver-android` bằng Android Studio, hoặc chạy lệnh sau trong PowerShell từ thư mục gốc dự án với JDK 17 trở lên và Android SDK 36.
+
+```powershell
+cd driver-android
+.\gradlew.bat assembleDebug
+```
+
+APK cài thử nằm trong `build/outputs/apk/debug/`. Điện thoại cần Android 7 trở lên, kết nối được mạng Tailscale của Đông Phong và đăng nhập ERPNext bằng tài khoản tài xế để xem chuyến được phân công.

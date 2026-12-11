@@ -347,10 +347,16 @@ frappe.pages['fleet-map'].on_page_load = function (wrapper) {
       const tripName = data.trip.name;
       alertsBox.empty();
       const monitoring = data.monitoring;
+      const update = data.route_update;
+      if (update?.revision) $('<div role="status">').text(`${update.automatic ? 'Hệ thống đã tự cập nhật tuyến' : 'Điều phối đã cập nhật tuyến'} · ${update.applied_at} · ${update.reason}`).appendTo(alertsBox);
       if (data.trip.status === 'In Transit') {
         const monitoredAge = monitoring?.checked_at ? moment(frappe.datetime.now_datetime()).diff(moment(monitoring.checked_at), 'seconds') : Infinity;
         if (monitoredAge > 45) $('<div class="text-muted">').text('Đang chờ bộ giám sát GPS cập nhật; chưa kết luận trạng thái cảnh báo.').appendTo(alertsBox);
         else for (const alert of monitoring?.alerts || []) $('<div class="alert alert-warning" style="margin:4px 0">').text(alert.message).appendTo(alertsBox);
+        if (monitoredAge <= 45 && monitoring?.eta?.length) {
+          const times = monitoring.eta.map(s => `Điểm ${s.idx}: ${moment(s.eta).format('DD/MM HH:mm')}`);
+          $('<div>').text(`Giờ đến dự kiến theo GPS lúc ${moment(monitoring.eta_fix).format('HH:mm:ss')} · ${times.join(' · ')}`).appendTo(alertsBox);
+        }
       }
       routeLayer.clearLayers(); positionLayer.clearLayers(); stopMarkers=[]; positionMarker=null;
       const points = [], missing = [];

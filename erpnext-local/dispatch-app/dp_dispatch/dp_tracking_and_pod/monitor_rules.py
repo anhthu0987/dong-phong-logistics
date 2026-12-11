@@ -81,3 +81,16 @@ def evaluate(points, route, stops, started_at, now, settings=None):
                 result['alerts'].append(dict(code='off_route', message=f'Vị trí cách tuyến đã duyệt trên {cfg["route_meters"]} m liên tục; cần điều phối kiểm tra.'))
                 break
     return result
+
+
+def reroute_reason(report, now):
+    checked = report.get('checked_at')
+    fix = report.get('eta_fix')
+    if report.get('signal') != 'fresh' or not checked or not fix:
+        return None
+    if not 0 <= (now - dt(checked)).total_seconds() <= 45 or not 0 <= (now - dt(fix)).total_seconds() < 120:
+        return None
+    alerts = {row['code']: row['message'] for row in report.get('alerts', [])}
+    cause = alerts.get('off_route') or alerts.get('long_stop')
+    if cause and alerts.get('late_eta'):
+        return cause + ' ' + alerts['late_eta']

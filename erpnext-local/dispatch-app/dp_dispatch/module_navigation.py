@@ -7,7 +7,8 @@ import frappe
 AREAS = (
     ('DP Sales', 'Khách hàng và báo giá', 'Selling', (
         ('Khách hàng', 'Customer'), ('Báo giá', 'Quotation'),
-        ('Đơn dịch vụ', 'Sales Order'), ('Dịch vụ', 'Item'), ('Bảng giá', 'Item Price'),
+        ('Dịch vụ', 'Item'), ('Bảng giá', 'Item Price'),
+        ('Bảng giá cước vận chuyển', 'Freight Tariff'),
     )),
     ('DP Transport Orders', 'Đơn vận chuyển', 'DP Transport Orders', (
         ('Đơn vận chuyển', 'Delivery Order'),
@@ -36,9 +37,9 @@ HOME_GROUPS = (
     ('Khách hàng và báo giá', (
         ('Khách hàng', 'Customer', 'DocType', 'user-round'),
         ('Báo giá', 'Quotation', 'DocType', 'file-text'),
-        ('Đơn dịch vụ', 'Sales Order', 'DocType', 'clipboard-list'),
         ('Dịch vụ vận chuyển', 'Item', 'DocType', 'package'),
         ('Bảng giá dịch vụ', 'Item Price', 'DocType', 'tag'),
+        ('Bảng giá cước vận chuyển', 'Freight Tariff', 'DocType', 'tag'),
     )),
     ('Đơn vận chuyển', (
         ('Đơn vận chuyển', 'Delivery Order', 'DocType', 'truck'),
@@ -71,6 +72,9 @@ HOME_GROUPS = (
         ('Hóa đơn mua hàng', 'Purchase Invoice', 'DocType', 'file-text'),
         ('Bút toán chi phí', 'Journal Entry', 'DocType', 'book-open'),
         ('Đối soát vận tải', 'Transport Reconciliation', 'Report', 'clipboard-check'),
+    )),
+    ('Quản trị hệ thống', (
+        ('Tài khoản & Role', 'User', 'DocType', 'user-round'),
     )),
 )
 

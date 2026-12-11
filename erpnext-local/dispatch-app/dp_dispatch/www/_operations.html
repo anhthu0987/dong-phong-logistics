@@ -1,0 +1,81 @@
+{% macro action(method,label,args,reason=false) -%}
+<form class="ops-action" data-method="{{ method|e }}" data-args="{{ args|tojson|forceescape }}">{% if reason %}<input class="input" name="note" required maxlength="4000" placeholder="Lý do / ghi chú" aria-label="Lý do / ghi chú">{% endif %}<button class="btn">{{ label|e }}</button></form>
+{%- endmacro %}
+{% macro select_record(label) -%}
+<form class="card-header" method="get"><input type="hidden" name="view" value="{{ view|e }}"><label>{{ label }} <select name="selected" class="select" onchange="this.form.submit()">{% for n in choices %}<option {{ 'selected' if (plan and n==plan.name) or (trip and n==trip.name) }}>{{ n|e }}</option>{% endfor %}</select></label></form>
+{%- endmacro %}
+{% set kinds={'Pickup':'Lấy hàng','Delivery':'Giao hàng','Return':'Trả người gửi','pickup':'Lấy hàng','delivery':'Giao hàng'} %}
+<p id="ops-message" role="status" hidden></p>
+{% if ops=='planning' %}
+<section class="card plan-heading">{{ select_record('Kế hoạch vận chuyển') }}{% if can_new %}<a class="btn btn-primary" href="?view=planning&amp;new=1">Lập kế hoạch mới</a>{% endif %}</section>
+{% if can_edit and not new_plan %}<a class="btn" href="?view=planning&amp;selected={{ plan.name|urlencode }}&amp;edit=1">Chỉnh kế hoạch nháp</a>{% endif %}
+{% if new_plan and not editing %}
+<section class="card"><h2 class="card-title">Đơn chờ xếp chuyến</h2><p>{{ batch_company|e }} · Hạn giao {{ first }}{% if first!=last %} – {{ last }}{% endif %}</p>
+{% if batch_orders %}<table><thead><tr><th>Đơn</th><th>Điểm lấy → Điểm giao</th><th>Khối lượng</th></tr></thead><tbody>{% for r in batch_orders[:10] %}<tr><td>{{ r.name|e }}</td><td>{{ r.pickup_address|e }} → {{ r.delivery_address|e }}</td><td>{{ r.total_weight_kg }} kg</td></tr>{% endfor %}</tbody></table>
+{% if batch_orders|length>10 %}<p>Đợt này ưu tiên 10 đơn có hạn giao sớm nhất.</p>{% endif %}
+<form id="auto-plan"><input type="hidden" name="company" value="{{ batch_company|e }}"><input type="hidden" name="first" value="{{ first }}"><input type="hidden" name="last" value="{{ last }}"><button class="btn btn-primary">Đề xuất tuyến tự động</button></form>{% else %}<p>Không có đơn chờ xếp chuyến trong khoảng ngày này.</p>{% endif %}</section>
+<details class="card"><summary>Đổi ngày giao hoặc công ty</summary><form class="card" method="get"><h2>Chọn đợt giao hàng</h2><input type="hidden" name="view" value="planning"><input type="hidden" name="new" value="1"><label>Công ty<select class="select" name="company">{% for n in companies %}<option {{ 'selected' if n==batch_company }}>{{ n|e }}</option>{% endfor %}</select></label><div class="grid-2"><label>Hạn giao từ ngày<input class="input" type="date" name="first" value="{{ first }}" required></label><label>Đến ngày<input class="input" type="date" name="last" value="{{ last }}" required></label></div><button class="btn">Tìm đơn</button></form></details>{% elif new_plan %}<form class="card" id="plan-form" data-name="{{ plan.name|e if editing else '' }}" data-modified="{{ plan.modified|e if editing else '' }}"><h2 class="card-title">Lập kế hoạch vận chuyển</h2>{% if editing %}<label>Tên kế hoạch<input name="title" class="input" required value="{{ plan.title|e if editing else '' }}"></label><label>Công ty<select class="select" name="company" required>{% for n in companies %}<option {{ 'selected' if editing and n==plan.company }}>{{ n|e }}</option>{% endfor %}</select></label><div class="grid-2">{% for field,label in [('departure','Xuất phát'),('end_time','Kết thúc')] %}<label>{{ label }}<input class="input" name="{{ field }}" value="{{ (plan.get(field)|string).replace(' ','T')[:16] if editing else '' }}" type="datetime-local" required></label>{% endfor %}</div>
+<label>Đơn vận chuyển<select class="select" name="orders" multiple required>{% for n in orders %}<option {{ 'selected' if editing and n in plan.orders|map(attribute='delivery_order')|list }}>{{ n|e }}</option>{% endfor %}</select></label>
+{% else %}<input type="hidden" name="company" value="{{ batch_company|e }}">{% for r in batch_orders %}<label><input type="checkbox" checked name="orders" value="{{ r.name|e }}"> <strong>{{ r.name|e }}</strong> · {{ r.total_weight_kg }} kg · {{ r.pickup_address|e }} → {{ r.delivery_address|e }} · Hạn giao {{ r.delivery_window_end }}</label>{% else %}<p>Không có đơn chờ phân chuyến còn hạn trong khoảng ngày này.</p>{% endfor %}{% endif %}<h3>Kiểm tra xe khả dụng</h3><p>Bãi xuất phát và kết thúc · {{ (shared_depot or "Chưa cấu hình Bãi xe chung trong hồ sơ công ty")|e }}</p><div id="vehicles">{% if editing %}{% for r in plan.vehicles %}<fieldset><strong>{{ r.vehicle|e }} · {{ r.driver|e }}</strong><input type="hidden" name="vehicle" value="{{ r.vehicle|e }}"><input type="hidden" name="driver" value="{{ r.driver|e }}"><button type="button" class="btn" onclick="this.closest('fieldset').remove()">Bỏ xe</button></fieldset>{% endfor %}{% endif %}</div>{% if not editing %}{% for pair in batch_pairs %}<span hidden class="batch-pair" data-vehicle="{{ pair.vehicle|e }}" data-driver="{{ (pair.driver or '')|e }}"></span>{% endfor %}{% endif %}<template id="vehicle-row"><fieldset class="grid-2"><label>Xe<select class="select" name="vehicle" required>{% for n in vehicles %}<option>{{ n|e }}</option>{% endfor %}</select></label><label>Tài xế<select class="select" name="driver" required><option value="">Chọn tài xế phụ trách</option>{% for n in drivers %}<option>{{ n|e }}</option>{% endfor %}</select></label><button type="button" class="btn" onclick="this.closest('fieldset').remove()">Bỏ xe</button></fieldset></template><button type="button" class="btn" id="add-vehicle">Thêm xe</button> <button class="btn">Lưu nháp</button> <button class="btn btn-primary" value="optimize">Đề xuất chuyến</button></form>
+{% elif plan %}<header class="plan-heading"><h2>{{ plan.title|e }} · {{ plan.name|e }}</h2><span class="badge">{{ {'Queued':'Đang chờ xử lý','Computing':'Đang tính tuyến','Ready':'Chờ duyệt','Failed':'Tính tuyến thất bại','Infeasible':'Chưa tìm được tuyến phù hợp','Draft':'Bản nháp','Released':'Đã phát hành'}.get(plan.status, plan.status)|e }}</span></header>
+{% if plan.status in ['Infeasible','Failed'] %}
+<section class="card" role="alert" style="border-left:4px solid #b45309"><h3 class="card-title">Không đề xuất được chuyến</h3><p>{{ failure_reason|e }}</p></section>
+{% endif %}
+{% if plan.status in ['Queued','Computing'] %}
+<section class="card" id="waiting-plan" data-name="{{ plan.name|e }}" data-status="{{ plan.status|e }}">
+<h3 class="card-title" role="status" id="waiting-title">{{ 'Đang chờ đến lượt tính tuyến' if plan.status=='Queued' else 'Đang tính thứ tự lấy và giao' }}</h3>
+<p id="waiting-note">Phương án sẽ tự hiển thị khi tính xong.</p>
+<progress aria-label="Đang xử lý kế hoạch"></progress>
+</section>
+{% else %}
+<div class="plan-workspace"><aside class="plan-info"><article class="card"><h3 class="card-title">Thông tin xe</h3>{% for v in plan.vehicles %}<p><strong>{{ v.vehicle|e }}</strong> · {{ v.driver|e }}</p>{% endfor %}<dl class="vehicle-spec"><dt>Xuất phát</dt><dd>{{ plan.departure|e }}</dd><dt>Kết thúc</dt><dd>{{ plan.end_time|e }}</dd></dl></article><article class="card"><h3 class="card-title">Tải sau điểm dừng</h3><select class="select" id="load-stop" aria-label="Tải sau điểm dừng">{% for route in routes %}{% for stop in route.stops %}<option data-capacity="{{ capacities.get(route.vehicle,0) }}" value="{{ stop.load / 1000 }}">{{ route.vehicle|e }} · {{ loop.index }} · {{ kinds.get(stop.kind,stop.kind)|e }} · {{ stop.order|e }}</option>{% endfor %}{% endfor %}</select><strong id="load-value"></strong></article></aside>
+<figure class="truck-stage" aria-label="Tỷ lệ tải trên xe"><div class="truck-photo"><div id="cargo-bed" style="display:flex;align-items:center;justify-content:center"><strong id="cargo-percent"></strong></div></div></figure><article class="card"><h3 class="card-title">Thứ tự lấy và giao</h3>{% for route in routes %}<strong>{{ route.vehicle|e }}</strong><ol class="plan-stops">{% for stop in route.stops %}<li>{{ kinds.get(stop.kind,stop.kind)|e }} · {{ stop.order|e }} · {{ stop.load / 1000 }} kg</li>{% endfor %}</ol>{% else %}<p>{{ (plan.error_message or 'Chưa có phương án xếp tải.')|e }}</p>{% endfor %}</article>
+<article class="card"><h3 class="card-title">Bảng kê đơn vận chuyển</h3>{% for r in plan.orders %}<p><a href="?view=orders&amp;order={{ r.delivery_order|urlencode }}">{{ r.delivery_order|e }}</a></p>{% endfor %}</article>
+<article class="card"><h3 class="card-title">Xử lý kế hoạch</h3>{% set arg={'name':plan.name} %}{% if dispatcher %}
+{% if plan.status in ['Draft','Failed','Infeasible'] %}{{ action('dp_dispatch.planning.request_plan','Tính phương án',arg) }}{% endif %}
+{% if plan.status=='Ready' %}{{ action('dp_dispatch.planning.approve_plan','Duyệt và phát hành chuyến',arg) }}{{ action('dp_dispatch.planning.reject_plan','Từ chối phương án',arg,true) }}{% endif %}
+{% if plan.status not in ['Draft','Released'] %}{{ action('dp_dispatch.planning.reset_plan','Mở lại kế hoạch',arg) }}{% endif %}{% endif %}
+{% for n in trips %}<a class="btn" href="?view=tracking&amp;selected={{ n|urlencode }}">{{ n|e }} ↗</a>{% endfor %}<a class="btn" href="?view=planning&amp;selected={{ plan.name|urlencode }}">Cập nhật</a></article></div>{% endif %}
+{% else %}<p class="card">Chưa có kế hoạch vận chuyển.</p>{% endif %}
+{% elif ops=='monitor' %}
+<section class="card"><header class="card-header"><h2 class="card-title">Chuyến đang vận hành</h2><div class="monitor-tools"><input class="input" type="search" id="trip-search" placeholder="Tìm chuyến, xe hoặc tài xế"><select class="select" id="alert-filter" aria-label="Lọc chuyến"><option value="">Tất cả chuyến</option><option value="off_route">Lệch tuyến</option><option value="signal_lost">Mất tín hiệu</option><option value="long_stop">Dừng lâu</option></select></div></header><div class="trip-board">{% for t in board.trips %}<article class="trip-tile" data-alerts="{{ t.monitoring.alerts|tojson|forceescape }}"><h3>{{ t.vehicle|e }}</h3><p>{{ t.name|e }} · {{ t.driver_name|e }}</p><p>{{ t.monitoring.signal|e }} {% for alert in t.monitoring.alerts %}· {{ (alert.message or alert.title or alert.type)|e }}{% endfor %}</p><a class="btn" href="?view=tracking&amp;selected={{ t.name|urlencode }}">Bản đồ ↗</a></article>{% else %}<p>Chưa có chuyến đang chạy.</p>{% endfor %}</div></section>
+<div class="grid-2-1"><section class="card"><h2 class="card-title">Hồ sơ xử lý cảnh báo</h2><div class="table-wrap"><table><tr><th>Mã sự cố</th><th>Loại cảnh báo</th><th>Xe / chuyến</th><th>Trạng thái</th></tr>{% for row in incidents %}<tr><td><a href="?view=monitor&amp;incident={{ row.name|urlencode }}">{{ row.name|e }}</a></td><td>{{ row.title|e }}</td><td>{{ row.vehicle|e }} · {{ row.delivery_trip|e }}</td><td>{{ row.status|e }}</td></tr>{% else %}<tr><td colspan="4">Chưa có sự cố.</td></tr>{% endfor %}</table></div></section>{% if incident %}<aside class="card"><h3>{{ incident.name|e }}</h3><p>{{ incident.description|e }}</p>{% for row in incident.history %}<p class="field-box">{{ row.occurred_at|e }} · {{ row.action|e }} · {{ row.note|e }}</p>{% endfor %}{% if incident.status!='Resolved' %}{% for verb,label in [('acknowledge','Tiếp nhận'),('note','Ghi chú'),('resolve','Đánh dấu đã xử lý')] %}{% if verb=='note' or (verb=='acknowledge' and incident.status=='Open') or (verb=='resolve' and incident.status=='Acknowledged') %}{{ action('dp_dispatch.dp_tracking_and_pod.incidents.update_incident',label,{'name':incident.name,'action':verb},verb!='acknowledge') }}{% endif %}{% endfor %}{% endif %}</aside>{% endif %}</div>
+{% elif ops in ['tracking','driver'] %}{% include "dp_dispatch/www/_trip_workspace.html" %}
+{% elif ops=='fleet' %}
+<a href="?view=fleet">← Danh sách xe</a>
+<section class="card" style="max-width:48rem;margin-top:1rem;display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap">
+  {% if vehicle.get('custom_vehicle_photo') %}
+  <img src="{{ vehicle.custom_vehicle_photo|e }}" alt="Xe {{ vehicle.license_plate|e }}" style="width:12rem;max-width:100%;border-radius:.5rem">
+  {% endif %}
+  <div style="flex:1 1 16rem;min-width:0;overflow-wrap:anywhere">
+    {% set status = vehicle.get('custom_technical_status') %}
+    <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+      <h2 style="margin:0">{{ vehicle.license_plate|e }}</h2>
+      {% if status %}<span style="border-radius:1rem;padding:.2rem .65rem;{{ 'background:#e8f4ea;color:#215a30' if status == 'Available' else 'background:#f2f2f2' }}">{{ {'Available':'Sẵn sàng','Under Maintenance':'Đang bảo dưỡng','Out of Service':'Ngừng hoạt động'}.get(status,status)|e }}</span>{% endif %}
+    </div>
+    <p>{{ (vehicle.get('make') or '')|e }} {{ (vehicle.get('model') or '')|e }}{% if vehicle.get('custom_payload_capacity_kg') is number %}{% if vehicle.get('make') or vehicle.get('model') %} · {% endif %}Tải trọng {{ '%g'|format(vehicle.custom_payload_capacity_kg) }} kg{% endif %}</p>
+    {% if vehicle.get('company') %}<p>{{ vehicle.company|e }}</p>{% endif %}
+    {% if can_edit_vehicle %}<a class="btn" href="{{ vehicle_desk_url|e }}">Sửa hồ sơ xe</a> <button type="button" class="btn" data-vehicle-photo="{{ vehicle.name|e }}" data-plate="{{ vehicle.license_plate|e }}">{{ 'Đổi ảnh' if vehicle.get('custom_vehicle_photo') else 'Thêm ảnh' }}</button>{% endif %}
+  </div>
+</section>
+{% if can_edit_vehicle %}{% include "dp_dispatch/www/_vehicle_photo.html" %}{% endif %}
+{% for title, fields in vehicle_groups %}
+<section class="card" style="margin-top:1rem">
+  <h3 class="card-title">{{ title|e }}</h3>
+  <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-bottom:0">
+    {% for label, value in fields %}
+    <div><dt>{{ label|e }}</dt><dd style="margin:.25rem 0 0;font-weight:600;overflow-wrap:anywhere">{{ value|e }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+{% endfor %}
+{% for title, entries in vehicle_registers %}
+<section class="card" style="margin-top:1rem">
+  <h3 class="card-title">{{ title|e }}</h3>
+  {% for name, url, date, detail in entries %}
+    <p><a href="{{ url|e }}">{{ name|e }}</a>{% if date %} · {{ date|e }}{% endif %}{% if detail is not none and detail != '' %} · {{ detail|e }}{% if title == 'Nhật ký xe' %} km{% endif %}{% endif %}</p>
+  {% else %}<p>Chưa có hồ sơ để hiển thị.</p>{% endfor %}
+</section>
+{% endfor %}
+{% elif ops=='accounts' %}{% include "dp_dispatch/www/_ledger.html" %}{% endif %}
+{% include "dp_dispatch/www/_operations_script.html" %}

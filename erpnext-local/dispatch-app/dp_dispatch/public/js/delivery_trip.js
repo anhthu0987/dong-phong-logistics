@@ -28,6 +28,27 @@ const DP_STATE = {
 	Exception: ["Có sự cố", "#dc2626"],
 };
 
+async function dp_reroute_button(frm) {
+    const name = frm.doc.name;
+    const method = 'dp_dispatch.dp_tracking_and_pod.reroute.';
+    const {message: reason} = await frappe.call({method: method + 'eligibility', args: {name}});
+    if (!reason || frm.doc.name !== name) return;
+    frm.add_custom_button(__('Tái tối ưu tuyến'), async () => {
+        const {message: plan} = await frappe.call({method: method + 'preview', args: {name}, freeze: true});
+        const escape = frappe.utils.escape_html;
+        if (!plan.token) return frappe.msgprint(escape(plan.reason) + '<br>Chưa tìm được thứ tự tốt hơn.');
+        const score = ([count, late, drive]) =>
+            `${count} điểm trễ · tổng trễ ${Math.ceil(late/60)} phút · chạy xe ${Math.ceil(drive/60)} phút`;
+        const labels = new Map(frm.doc.delivery_stops.map(s => [s.name, dp_stop_label(s)]));
+        const rows = plan.stops.map(s => '<li>' + escape(labels.get(s.id) || s.id) + '</li>').join('');
+        frappe.confirm(escape(plan.reason) + '<br>Hiện tại: ' + score(plan.before) +
+            '<br>Đề xuất: ' + score(plan.after) + '<ol>' + rows + '</ol>Duyệt thứ tự mới?', async () => {
+            await frappe.call({method: method + 'approve', args: {name, token: plan.token}, freeze: true});
+            await frm.reload_doc();
+        });
+    });
+}
+
 async function dp_stop_board(frm) {
 	if (!frm.doc.name || frm.is_new()) return;
 	try {
@@ -111,6 +132,7 @@ frappe.ui.form.on("Delivery Trip", {
 		const isDriver = roles.includes("DP Driver") && !roles.includes("System Manager");
 		const isAdmin = roles.includes("System Manager") || frappe.session.user === "Administrator";
 		const isFleetManager = roles.includes("Fleet Manager");
+        if ((isAdmin || isFleetManager) && frm.doc.status === "In Transit") dp_reroute_button(frm);
 		const run = async (method, args = {}) => {
 			await frappe.call({ method: `dp_dispatch.completion.${method}`, args: { trip: frm.doc.name, ...args }, freeze: true });
 			await frm.reload_doc();

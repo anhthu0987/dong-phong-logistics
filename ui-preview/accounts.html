@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="accounts">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kế toán & Đối soát — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content accounts-page">
+        <section class="card summary-strip"><h2 class="card-title">Tổng quan đối soát</h2><div class="grid-4">
+          <div class="card">
+            <div class="kpi-top"><span class="card-sub">Tổng cước (Sales Invoice)</span><span class="badge badge-blue">2 HĐ</span></div>
+            <div class="kpi-val mono tabular">1.000.000 đ</div>
+            <div class="card-sub">Đã Submit sau khi Completed chuyến</div>
+          </div>
+          <div class="card">
+            <div class="kpi-top"><span class="card-sub">Đã thực thu (Payment Entry)</span><span class="badge badge-green">Tiền mặt</span></div>
+            <div class="kpi-val mono tabular">1.000.000 đ</div>
+            <div class="card-sub">Quỹ tiền mặt tài xế nộp</div>
+          </div>
+          <div class="card">
+            <div class="kpi-top"><span class="card-sub">Chi phí chuyến (Journal Entry)</span><span class="badge badge-amber">Vehicle Log</span></div>
+            <div class="kpi-val mono tabular">180.000 đ</div>
+            <div class="card-sub">Nhiên liệu & cầu đường</div>
+          </div>
+          <div class="card">
+            <div class="kpi-top"><span class="card-sub">Công nợ còn lại</span><span class="badge badge-green">Khớp 100%</span></div>
+            <div class="kpi-val mono tabular" style="color:var(--success);">0 đ</div>
+            <div class="card-sub">Lợi nhuận gộp chuyến: 820.000 đ</div>
+          </div>
+        </div>
+
+        </section><section class="ledger-layout"><div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Đối soát theo đơn</h2>
+              <p class="card-sub">Báo cáo sau hạch toán · Chuyến <span class="mono">DP-TRIP-2026-00012</span> · Đối chiếu Sales Invoice, Payment Entry & Journal Entry</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="exportReport()">Tải CSV đối soát</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Đơn vận chuyển</th>
+                  <th>Khách hàng</th>
+                  <th>Sales Invoice</th>
+                  <th>Payment Entry</th>
+                  <th>Phải thu</th>
+                  <th>Thực thu</th>
+                  <th>Công nợ</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono"><strong>DP-DO-2026-00007</strong></td>
+                  <td>Bao bì An Phú</td>
+                  <td class="mono">ACC-SINV-2026-00014</td>
+                  <td class="mono">ACC-PAY-2026-00021</td>
+                  <td class="mono">600.000 đ</td>
+                  <td class="mono">600.000 đ</td>
+                  <td class="mono"><strong>0 đ</strong></td>
+                  <td><span class="badge badge-green"><span class="badge-dot"></span>Đã thu đủ</span></td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>DP-DO-2026-00008</strong></td>
+                  <td>Thương mại Minh An</td>
+                  <td class="mono">ACC-SINV-2026-00015</td>
+                  <td class="mono">ACC-PAY-2026-00022</td>
+                  <td class="mono">400.000 đ</td>
+                  <td class="mono">400.000 đ</td>
+                  <td class="mono"><strong>0 đ</strong></td>
+                  <td><span class="badge badge-green"><span class="badge-dot"></span>Đã thu đủ</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <aside class="card ledger-slip"><div class="card-header"><h2 class="card-title">Chứng từ của đơn</h2></div><label for="ledger-select">Đơn vận chuyển</label><select class="select" id="ledger-select"></select><dl id="ledger-detail"></dl></aside></section></main>
+    </div>
+  </div>
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script>
+renderLayout('accounts','Kế toán / Đối soát vận tải');
+const ledgerRows = Array.from(document.querySelectorAll('tbody tr'));
+    const ledgerSelect = document.getElementById('ledger-select');
+    ledgerRows.forEach((row, i) => ledgerSelect.add(new Option(row.cells[0].textContent.trim(), i)));
+    function renderLedger() {
+      const row = ledgerRows[ledgerSelect.selectedIndex];
+      const labels = ['Khách hàng','Hóa đơn','Phiếu thu','Phải thu','Thực thu','Công nợ'];
+      const detail = document.getElementById('ledger-detail');
+      detail.replaceChildren();
+      labels.forEach((label, i) => {
+        const term = document.createElement('dt'), value = document.createElement('dd');
+        term.textContent = label;
+        value.textContent = row.cells[i + 1].textContent.trim();
+        detail.append(term, value);
+      });
+      ledgerRows.forEach(r => r.classList.toggle('selected-row', r === row));
+    }
+    ledgerSelect.onchange = renderLedger;
+    renderLedger();
+    function exportReport() {
+      const rows = Array.from(document.querySelectorAll('table tr'), row =>
+        Array.from(row.cells, cell => '"' + cell.textContent.trim().replaceAll('"','""') + '"').join(',')
+      );
+      const url = URL.createObjectURL(new Blob(['\uFEFF', rows.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'doi-soat-DP-TRIP-2026-00012.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  
+</script></body>
+</html>

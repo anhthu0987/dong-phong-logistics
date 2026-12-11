@@ -23,6 +23,7 @@ def validate_payload(data):
             if not 0 <= p['window'][0] <= p['window'][1] <= horizon or not 0 <= p['service'] <= horizon:
                 raise ValueError('Khung giờ hoặc thời gian phục vụ không hợp lệ.')
     points = [v['origin'] for v in vehicles] + [o[k] for o in orders for k in ('pickup', 'delivery')]
+    points.extend(v['destination'] for v in vehicles if v.get('destination'))
     for p in points:
         if any(not math.isfinite(float(p[k])) for k in ('lat', 'lng')) or not -90 <= p['lat'] <= 90 or not -180 <= p['lng'] <= 180:
             raise ValueError('Tọa độ không hợp lệ.')
@@ -37,10 +38,14 @@ def solve(data, seconds, meters):
             raise ValueError('Thiếu ma trận đường đi.')
         if any(not isinstance(x, int) or x < 0 for row in matrix for x in row):
             raise ValueError('Đường đi bị thiếu/lỗi, không được thay bằng 0.')
-    manager = pywrapcp.RoutingIndexManager(n, nv, list(range(nv)), list(range(nv)))
+    extra = iter(range(nv + 2 * len(data['orders']), n))
+    ends = [next(extra) if v.get('destination') else i for i,v in enumerate(data['vehicles'])]
+    manager = pywrapcp.RoutingIndexManager(n, nv, list(range(nv)), ends)
     routing = pywrapcp.RoutingModel(manager)
     service = [0] * nv + [o[k]['service'] for o in data['orders'] for k in ('pickup','delivery')]
     demand = [0] * nv + [d for o in data['orders'] for d in (o['weight'], -o['weight'])]
+    service.extend([0] * (n-len(service)))
+    demand.extend([0] * (n-len(demand)))
     def transit(a, b):
         a,b=manager.IndexToNode(a),manager.IndexToNode(b)
         return service[a] + seconds[a][b]
@@ -87,5 +92,5 @@ def solve(data, seconds, meters):
             idx=nxt
         if stops:
             routes.append({'vehicle':data['vehicles'][v]['name'],'stops':stops,
-                           'end':solution.Value(time.CumulVar(idx)), 'distance_m':distance,'driving_s':driving})
+                           'end_node':ends[v], 'depot':points[ends[v]], 'end':solution.Value(time.CumulVar(idx)), 'distance_m':distance,'driving_s':driving})
     return {'status':'Ready','routes':routes, 'reason':''}

@@ -1,0 +1,54 @@
+
+        <section class="card dashboard-summary"><div class="card-header"><h2 class="card-title">Tổng quan vận hành</h2>{% if 'sales' in links %}<a class="btn btn-sm" href="?view=sales&amp;stage=accepted">Tạo đơn từ báo giá đã được khách duyệt →</a>{% endif %}</div>
+<section class="grid-4 metrics" aria-label="Chỉ số chuyến">
+<article class="card"><span>Đơn đã Submit</span><strong>{{ submitted }}</strong><small>Trong {{ order_count }} đơn của kế hoạch</small></article>
+<article class="card"><span>Xe theo kế hoạch</span><strong>{{ vehicle_count }}</strong><small>{{ plan_label|e }}</small></article>
+<article class="card"><span>Tổng hàng dự kiến</span><strong>{{ weight|round(2) }} <em>kg</em></strong><small>Theo đơn vận chuyển</small></article>
+<article class="card"><span>Cước đã thu</span><strong>{{ frappe.format_value(fee, {"fieldtype":"Currency","options":money_unit})|e }}</strong><small>Trên tổng cước {{ frappe.format_value(total_fee, {"fieldtype":"Currency","options":money_unit})|e }}</small></article>
+</section>
+        </section><!-- Middle 45/55: Delivery Performance Chart + Bản đồ đội xe Map -->
+        <div class="grid-45-55">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Hiệu suất giao hàng</h3>
+              </div>
+              <span class="btn btn-sm" style="cursor:default;">Theo giờ</span>
+            </div>
+            <div style="display:flex;gap:16px;font-size:12px;margin-bottom:8px;">
+              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--text-2);"><span class="dot" style="color:var(--primary);"></span>Đã giao</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--muted);"><span class="dot" style="color:#42b8ad;"></span>Trễ hẹn</span>
+            </div>
+            <svg viewBox="0 0 460 220" style="width:100%;height:215px;display:block;">
+              <defs>
+                <linearGradient id="hArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#16a34a" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#16a34a" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3">
+                <line x1="34" y1="25" x2="445" y2="25"/><line x1="34" y1="68" x2="445" y2="68"/>
+                <line x1="34" y1="110" x2="445" y2="110"/><line x1="34" y1="152" x2="445" y2="152"/>
+                <line x1="34" y1="190" x2="445" y2="190" stroke-dasharray="0"/>
+              </g>
+              <g fill="var(--muted-2)" font-size="10" text-anchor="end"><text x="30" y="193">0</text>{% if peak %}<text x="30" y="30">{{ peak }}</text>{% endif %}</g>
+{% for series in chart %}<polyline fill="none" stroke="{{ '#369d50' if loop.first else '#42b8ad' }}" stroke-width="2" points="{% for x,y in series %}{{ x }},{{ y }} {% endfor %}"/>{% endfor %}
+{% if not peak %}<text x="230" y="105" text-anchor="middle" fill="var(--muted)" font-size="12">Hôm nay chưa ghi nhận lượt giao hàng.</text>{% endif %}
+<g fill="var(--muted-2)" font-size="10" text-anchor="middle">{% for h in [0,4,8,12,16,20,23] %}<text x="{{ 45+h*390/23 }}" y="208">{{ "%02d"|format(h) }}:00</text>{% endfor %}</g>
+</svg>
+          </div>
+
+<article class="card map-card">
+  <div class="card-header"><h3 class="card-title">Bản đồ đội xe</h3>{% if "tracking" in links %}<a href="?view=tracking" class="btn btn-sm">Theo dõi chuyến ↗</a>{% endif %}</div>
+  <div class="fleet-map" style="background-size:100% 100%">
+{% for plate,x,y in markers %}<a class="map-marker" style="left:{{ x }}%;top:{{ y }}%" href="?view=tracking">{{ plate|e }}<i>➤</i></a>{% endfor %}
+<small class="map-credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></small>
+  </div><div class="map-legend"><span>● Vị trí xe</span>{% if not markers %}<span>Chưa có vị trí GPS trong vùng bản đồ</span>{% endif %}</div>
+</article></div>
+<section class="dash-bottom">
+  <article class="card"><div class="card-header"><h3 class="card-title">Đội xe vận hành</h3>{% if "fleet" in links %}<a href="?view=fleet">Xem tất cả ↗</a>{% endif %}</div><div id="fleet-list">{% for pos in positions %}<div class="fleet-row"><strong>{{ pos.plate|e }}</strong><div>{{ pos.delivery_trip|e }} · {{ pos.status|e }}</div></div>{% else %}<p class="card-sub">Chưa có chuyến đang vận hành.</p>{% endfor %}</div></article>
+  <article class="card"><div class="card-header"><h3 class="card-title">Tình trạng xếp tải</h3>{% if "planning" in links %}<a href="?view=planning">Chi tiết ↗</a>{% endif %}</div>
+    <div class="load-stats"><div><b>{{ order_count }}</b>Đơn theo kế hoạch</div><div><b>{{ vehicle_count }}</b>Xe theo kế hoạch</div><div><b>{{ weight|round(2) }} kg</b>Tổng khối lượng</div><div><b>{{ capacity|round(2) }} kg</b>Tải trọng xe</div></div>
+  </article>
+  <article class="card"><h3 class="card-title">Trạng thái báo giá</h3><div class="status-ring" style="background:{{ 'conic-gradient('+ring_stops|join(',')+')' if ring_stops else 'var(--border)' }}"><div><b>{{ quote_count }}</b><small>Tổng báo giá</small></div></div><div class="ring-key" id="ring-key">{% for row in quote_statuses %}<span>{{ row.status|e }} · {{ row.n }}</span>{% endfor %}</div></article>
+</section>
