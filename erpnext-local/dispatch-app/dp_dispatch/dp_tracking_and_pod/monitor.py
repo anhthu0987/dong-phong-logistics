@@ -2,7 +2,7 @@
 import json
 import frappe
 from frappe.utils import now_datetime, add_to_date
-from .monitor_rules import evaluate
+from .monitor_rules import evaluate, reroute_reason
 
 
 @frappe.whitelist(methods=['POST'])
@@ -62,10 +62,35 @@ def scan():
                 lat,lng=coordinates(s)
                 stops.append(dict(lat=lat,lng=lng,service_minutes=s.get('custom_service_minutes')))
             result = evaluate(rows,route,stops,trip.get('custom_started_at') or now,now)
+            if result['signal'] == 'fresh':
+                from .eta import schedule
+                from .monitor_rules import dt
+                fix = max((r for r in rows if dt(r['recorded_at']) <= now), key=lambda r: dt(r['recorded_at']))
+                remaining = [
+                    dict(id=s.name, idx=s.idx, start=s.custom_window_start, end=s.custom_window_end,
+                         service=s.custom_service_minutes, lat=point['lat'], lng=point['lng'])
+                    for s, point in zip(trip.delivery_stops, stops)
+                    if not s.visited and s.custom_delivery_state not in ('Delivered', 'Picked Up', 'Partial', 'Returned')
+                ]
+                if remaining and all(s['lat'] is not None for s in remaining):
+                    prediction = schedule(trip, fix, remaining, redis)
+                    if prediction:
+                        result['eta'] = prediction['rows']
+                        result['eta_fix'] = prediction['fix']
+                        late = next((s for s in prediction['rows'] if s['late_minutes']), None)
+                        if late:
+                            result['alerts'].append(dict(code='late_eta', message=(
+                                f"Điểm {late['idx']} dự kiến trễ {late['late_minutes']} phút so với cuối khung nhận."
+                            )))
             from .incidents import sync
             sync(trip, result['alerts'])
             result.update(delivery_trip=name,vehicle=trip.vehicle)
             redis.set(_k('monitor:'+name),json.dumps(result,default=str),ex=86400)
+            if reroute_reason(result, now) and not redis.exists(_k('reroute-attempt:' + name)):
+                from dp_dispatch.planning import digest
+                frappe.enqueue('dp_dispatch.dp_tracking_and_pod.reroute.run_automatic', name=name,
+                               queue='short', job_id='auto-reroute-' + digest(name),
+                               deduplicate=True, enqueue_after_commit=True)
             publish_to_watchers(trip,'dp_tracking_status',result)
         # Keep unresolved operator work after a trip ends, but end its sensor condition.
         from .incidents import sync

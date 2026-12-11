@@ -71,6 +71,7 @@ def snapshot(plan):
         if frappe.db.sql('''SELECT name FROM `tabDelivery Trip` WHERE docstatus=1 AND status IN ('Scheduled','In Transit')
             AND (vehicle=%s OR driver=%s) AND departure_time<%s AND (custom_expected_end_time IS NULL OR custom_expected_end_time>%s) FOR UPDATE''',(v.name,d.name,end,start)):fail('Xe/tài xế trùng lịch.')
         data['vehicles'].append(dict(name=v.name,driver=d.name,capacity=math.floor(flt(v.custom_payload_capacity_kg)*1000),
+            **({'destination':dict(lat=flt(row.custom_end_lat),lng=flt(row.custom_end_lng))} if row.get('custom_return_address') else {}),
             vehicle_type=v.get('custom_routing_vehicle_type') or '',origin=dict(lat=flt(row.origin_lat),lng=flt(row.origin_lng)),odometer=flt(v.last_odometer)))
     return data
 

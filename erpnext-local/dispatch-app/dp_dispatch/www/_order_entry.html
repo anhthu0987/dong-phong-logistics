@@ -1,0 +1,95 @@
+<form id="order-entry" class="orders-page" data-source="{{ mapped_order.quotation|e }}" novalidate>
+  <header class="card-header"><div><h2 class="card-title">Tạo đơn vận chuyển</h2><p class="card-sub">{{ mapped_order.customer|e }} · {{ mapped_order.quotation|e }}</p></div></header>
+  <nav class="grid-3" aria-label="Các bước tạo đơn">{% for label in ["Chi tiết kiện hàng","Người gửi và người nhận","Dịch vụ vận chuyển"] %}
+    <button class="step-tab" type="button" data-step="{{ loop.index0 }}"><div class="progress-track"><div class="progress-fill"></div></div>{{ loop.index }}. {{ label }}</button>
+  {% endfor %}</nav>
+  <div class="grid-2-1"><article class="card">
+    <section data-panel><h3 class="card-title">Chi tiết kiện hàng</h3>
+      {% for item in package_rows %}<div class="field-box"><strong>{{ (item.item_code or item.description)|e }}</strong><p>{{ item.qty|e }} {{ item.uom|e }}</p>
+        <label>Khối lượng mỗi đơn vị (kg)<input class="input" type="number" required step="any" min="0.000001" data-weight="{{ item.refs|tojson|forceescape }}" data-qty="{{ item.qty|e }}" value="{{ (item.weight_kg or '')|e }}"></label>
+      </div>{% endfor %}
+    </section>
+    <section data-panel hidden><h3 class="card-title">Người gửi và người nhận</h3><div class="grid-2">
+      {% for group in [contact_fields[:3],contact_fields[3:]] %}<div>{% for key,label in group %}<label class="field">{{ label|e }}<input class="input" required name="{{ key|e }}" {% if key in ['pickup_address','delivery_address'] %}list="address-book" autocomplete="off" placeholder="Nhập số nhà, đường, phường/xã, tỉnh/thành" data-address="{{ 'pickup_address_link' if key=='pickup_address' else 'shipping_address' }}"{% endif %} value="{{ (mapped_order.get(key) or '')|e }}" {% if key.endswith('phone') %}type="tel"{% endif %}></label>{% endfor %}</div>{% endfor %}
+    </div><datalist id="address-book">{% for a in address_book %}<option value="{{ a.label|e }}" data-name="{{ a.name|e }}" data-city="{{ a.city|e }}" data-country="{{ a.country|e }}">{{ a.name|e }}</option>{% endfor %}</datalist>
+      <input type="hidden" name="pickup_address_link" value="{{ (mapped_order.pickup_address_link or '')|e }}"><input type="hidden" name="shipping_address" value="{{ (mapped_order.shipping_address or '')|e }}"><small id="address-status" role="status"></small></section>
+    <section data-panel hidden><h3 class="card-title">Dịch vụ vận chuyển</h3>
+      <div class="grid-2">{% for key,label in [('pickup','Khung giờ lấy hàng'),('delivery','Khung giờ giao hàng')] %}<fieldset><legend>{{ label }}</legend>{% for suffix,caption in [('start','Từ'),('end','Đến')] %}<label class="field">{{ caption }}<input class="input" type="datetime-local" required name="{{ key }}_window_{{ suffix }}"></label>{% endfor %}</fieldset>{% endfor %}</div>
+      <label class="field">Thời gian yêu cầu giao<input class="input" type="datetime-local" name="delivery_date"></label>
+      <div class="grid-2">{% for key,label,kind,options,required in order_options %}<label class="field">{{ label|e }}
+        {% if kind=='Select' %}<select class="select" name="{{ key }}" {% if required %}required{% endif %}>{% for option in options %}<option value="{{ option|e }}" {% if option==mapped_order.get(key) %}selected{% endif %}>{{ option|e }}</option>{% endfor %}</select>
+        {% else %}<input class="input" name="{{ key }}" type="{{ 'date' if kind=='Date' else 'number' if kind in ('Float','Int') else 'text' }}" {% if kind in ('Float','Int') %}min="0" step="any"{% endif %} value="{{ mapped_order.get(key)|e if mapped_order.get(key) is not none else '' }}">{% endif %}
+      </label>{% endfor %}</div>
+      <label class="field">Ghi chú giao hàng<textarea class="input" name="instructions">{{ (mapped_order.instructions or '')|e }}</textarea></label>
+    </section>
+    <footer class="topbar-actions"><button type="button" class="btn" id="prev-step">Quay lại</button><button type="button" class="btn btn-primary" id="next-step">Tiếp tục</button>
+      <span id="save-order"><button class="btn" value="save">Lưu nháp</button>{% if can_submit_order %} <button class="btn btn-primary" value="submit">Xác nhận đơn vận chuyển</button>{% endif %}</span>
+    </footer><p role="status" id="order-message"></p>
+  </article><aside class="card"><h3 class="card-title">Tóm tắt đơn vận chuyển</h3><dl class="vehicle-spec"><dt>Khách hàng</dt><dd>{{ mapped_order.customer|e }}</dd><dt>Tổng tải trọng</dt><dd id="order-weight"></dd><dt>Tổng cước</dt><dd>{{ mapped_order.get_formatted("shipping_fee")|e }}</dd></dl></aside></div>
+</form>
+<script>
+(() => {
+  const form = document.getElementById('order-entry');
+  const panels = [...form.querySelectorAll('[data-panel]')];
+  const tabs = [...form.querySelectorAll('[data-step]')];
+  const weights = [...form.querySelectorAll('[data-weight]')];
+  const prev = document.getElementById('prev-step'), next = document.getElementById('next-step');
+  const save = document.getElementById('save-order');
+  let active = 0;
+  function show(index) {
+    active = index;
+    panels.forEach((panel,i) => panel.hidden = i !== index);
+    tabs.forEach((tab,i) => {
+      tab.setAttribute('aria-current', i === index ? 'step' : 'false');
+      tab.querySelector('.progress-fill').style.width = i <= index ? '100%' : '0';
+    });
+    prev.disabled = index === 0;
+    next.hidden = index === panels.length - 1;
+    save.hidden = !next.hidden;
+  }
+  function invalid(panel) {return panel.querySelector('input:invalid, select:invalid, textarea:invalid');}
+  tabs.forEach((tab,i) => tab.onclick = () => show(i));
+  prev.onclick = () => show(active-1);
+  next.onclick = () => {const missing=invalid(panels[active]); if(missing) missing.reportValidity(); else show(active+1);};
+  function total() {
+    document.getElementById('order-weight').textContent = weights.reduce((sum,input) => sum + Number(input.value)*Number(input.dataset.qty),0).toLocaleString('vi-VN') + ' kg';
+  }
+  const addresses=[...document.getElementById('address-book').options];
+  for(const input of form.querySelectorAll('[data-address]')) input.oninput=()=>{
+    const matches=addresses.filter(a=>a.value===input.value);
+    const match=matches.length===1?matches[0]:null;
+    form.elements[input.dataset.address].value=match?.dataset.name || '';
+    if(match && input.name==='delivery_address'){
+      form.elements.delivery_city.value=match.dataset.city;
+      form.elements.delivery_country.value=match.dataset.country;
+    }
+    document.getElementById('address-status').textContent=match?'Địa chỉ đã được xác minh.':'Địa chỉ mới sẽ chờ xác minh vị trí trước khi tính tuyến.';
+  };
+  form.oninput = total;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    for(const [i,panel] of panels.entries()) {
+      const missing = invalid(panel);
+      if(missing) {show(i); missing.reportValidity(); return;}
+    }
+    if(!event.submitter || form.dataset.busy) return;
+    form.dataset.busy = '1';
+    const message = document.getElementById('order-message');
+    message.textContent = 'Đang lưu đơn…';
+    try {
+      const body = new URLSearchParams({source:form.dataset.source,action:event.submitter.value,
+        fields:JSON.stringify(Object.fromEntries(new FormData(form))),
+        weights:JSON.stringify(Object.fromEntries(weights.flatMap(input=>JSON.parse(input.dataset.weight).map(ref=>[ref,input.value]))))});
+      const response = await fetch('/api/method/dp_dispatch.www.logistics.save_transport_order',{method:'POST',headers:{'X-Frappe-CSRF-Token':document.getElementById('logout').dataset.token},body});
+      const result = await response.json();
+      if(!response.ok || !result.message) {
+        let reason = 'ERPNext chưa lưu được đơn.';
+        try {reason = JSON.parse(JSON.parse(result._server_messages)[0]).message || reason;} catch {}
+        throw new Error(reason);
+      }
+      location.assign('?view=orders&order='+encodeURIComponent(result.message));
+    } catch(error) {message.textContent=error.message; delete form.dataset.busy;}
+  };
+  show(0); total();
+})();
+</script>

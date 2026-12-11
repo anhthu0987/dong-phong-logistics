@@ -3,6 +3,9 @@ services:
     image: logistics-erpnext:dispatch-v16
   backend:
     image: logistics-erpnext:dispatch-v16
+    volumes:
+      - ../../ui-preview:/home/frappe/frappe-bench/apps/dp_dispatch/dp_dispatch/templates/ui:ro
+      - ../dispatch-app/dp_dispatch/www:/home/frappe/frappe-bench/apps/dp_dispatch/dp_dispatch/www:ro
   websocket:
     image: logistics-erpnext:dispatch-v16
     # Authenticate sockets via Docker DNS, never browser localhost inside this container.
@@ -33,6 +36,12 @@ services:
         condition: service_started
   frontend:
     image: logistics-erpnext:dispatch-v16
+    volumes:
+      - ../../ui-preview/mobile/driver.css:/home/frappe/frappe-bench/assets/logistics-ui/driver.css:ro
+      - ../../ui-preview/assets/warehouse-reference.png:/home/frappe/frappe-bench/assets/logistics-ui/warehouse-reference.png:ro
+      - ../../ui-preview/assets/cargo-reference.png:/home/frappe/frappe-bench/assets/logistics-ui/cargo-reference.png:ro
+      - ../../ui-preview/assets/hcm-map.webp:/home/frappe/frappe-bench/assets/logistics-ui/hcm-map.webp:ro
+      - ../../ui-preview/assets/styles.css:/home/frappe/frappe-bench/assets/logistics-ui/styles.css:ro
     ports:
       - "127.0.0.1:8086:8080"
     environment:
@@ -57,7 +66,7 @@ services:
 
   osrm:
     image: ghcr.io/project-osrm/osrm-backend:v5.27.1
-    command: osrm-routed --algorithm mld --max-table-size 100 /data/${OSRM_DATASET:-hcm-region}.osrm
+    command: osrm-routed --algorithm mld --max-table-size 100 /data/${OSRM_DATASET:-danang}.osrm
     volumes:
       - ../osrm-data:/data:ro
     restart: unless-stopped

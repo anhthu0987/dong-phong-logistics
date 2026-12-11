@@ -58,6 +58,19 @@ def coordinates(stop, planned_point=None):
     return flt(lat), flt(lng)
 
 
+def route_update(doc):
+    try:
+        route = json.loads(doc.get('custom_planned_route') or '{}')
+    except (ValueError, TypeError):
+        return {}
+    return {key: route.get(key) for key in ('revision', 'applied_at', 'automatic', 'reason')} if isinstance(route, dict) and route.get('revision') else {}
+
+
+@frappe.whitelist()
+def get_route_update(delivery_trip):
+    return route_update(readable_trip(delivery_trip))
+
+
 @frappe.whitelist()
 def get_trip_tracking(delivery_trip):
     doc = readable_trip(delivery_trip)
@@ -87,7 +100,7 @@ def get_trip_tracking(delivery_trip):
         'name', 'vehicle', 'driver', 'driver_name', 'status', 'docstatus',
         'custom_completion_status', 'custom_started_at', 'custom_completed_at',
         'custom_onboard_quantity', 'custom_onboard_weight_kg', 'custom_origin_lat', 'custom_origin_lng', 'custom_transport_plan', 'custom_planned_route')},
-        'stops': stops, 'position': latest_for_trip(doc.name, doc.vehicle), 'monitoring': read_status(doc)}
+        'stops': stops, 'route_update': route_update(doc), 'position': latest_for_trip(doc.name, doc.vehicle), 'monitoring': read_status(doc)}
 
 
 def gps_log_query(user=None):

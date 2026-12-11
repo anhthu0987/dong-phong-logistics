@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="fleet">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đội xe — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content">
+        <section class="card dashboard-summary"><div class="card-header"><h2 class="card-title">Tổng quan đội xe</h2></div><section class="grid-4 metrics">
+          <article class="card"><span>Đội xe</span><strong>06</strong><small>Xe trong danh sách</small></article>
+          <article class="card"><span>Xe của kế hoạch</span><strong>01</strong><small>51D-386.72</small></article>
+          <article class="card"><span>Đang bảo dưỡng</span><strong>01</strong><small>Xưởng Quận 12</small></article>
+          <article class="card"><span>Đơn trong kế hoạch</span><strong>02</strong><small>400 kg qua hai lượt lấy</small></article>
+        </section></section>
+        <div class="card">
+          <div class="card-header">
+            <div><h3 class="card-title">Danh sách phương tiện</h3></div>
+            <div class="fleet-tools">
+              <input class="input" id="fleet-q" style="width:200px;" aria-label="Tìm biển số hoặc tài xế" placeholder="Tìm biển số, tài xế…" oninput="renderGrid()" /><select class="select" id="fleet-filter" aria-label="Lọc trạng thái" onchange="renderGrid()"><option value="">Mọi trạng thái</option></select>
+            </div>
+          </div>
+
+          <div class="grid-3" id="fleet-grid"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script>
+renderLayout('fleet', 'Đội xe');
+    const trucks = [
+      { id: '51D-386.72', cap: '300 kg · 80%', route: 'Q.1 → Cây Điệp', driver: 'Trần Quang Minh · Dock #1', pct: 80, status: 'Đang xếp tải', badge: 'badge-amber', color: '#16a34a' },
+      { id: '51C-702.18', cap: '500 kg · 0%', route: 'T.Bình → Thủ Đức', driver: 'Nguyễn Văn Hùng · Dock #2', pct: 0, status: 'Chờ xếp tải', badge: 'badge-gray', color: '#6b7280' },
+      { id: '51D-229.45', cap: '500 kg · 100%', route: 'Q.7 → Q.4', driver: 'Võ Hoàng Nam · Dock #3', pct: 100, status: 'Hoàn tất', badge: 'badge-green', color: '#16a34a' },
+      { id: '51D-508.11', cap: '750 kg · 55%', route: 'Q.1 → Bình Tân', driver: 'Phạm Minh Tuấn · Dock #4', pct: 55, status: 'Đang xếp tải', badge: 'badge-amber', color: '#f59e0b' },
+      { id: '51C-889.34', cap: '1.000 kg · 72%', route: 'Bình Tân → Sóng Thần', driver: 'Đỗ Thành Đạt · Dock #5', pct: 72, status: 'Đang xếp tải', badge: 'badge-amber', color: '#16a34a' },
+      { id: '51D-412.09', cap: '1.000 kg · 0%', route: 'Xưởng bảo dưỡng Q.12', driver: 'Lê Quốc Bảo · Bảo dưỡng', pct: 0, status: 'Bảo dưỡng', badge: 'badge-red', color: '#ef4444' }
+    ];
+    const planTruck = trucks[0];
+    planTruck.status = demoReached('completed') ? 'Hoàn tất' : demoReached('started') ? 'Đang chạy' : demoReached('released') ? 'Chờ xuất phát' : 'Trong kế hoạch';
+    planTruck.pct = demoReached('started') && !demoReached('delivered') ? 53 : 0;
+    planTruck.cap = '300 kg';
+    const filter = document.getElementById('fleet-filter');
+    for (const status of new Set(trucks.map(truck => truck.status))) {
+      filter.add(new Option(status, status));
+    }
+    function renderGrid() {
+      const q = document.getElementById('fleet-q').value.trim().toLowerCase();
+      const matches = trucks.filter(truck =>
+        (!filter.value || truck.status === filter.value) &&
+        (truck.id + ' ' + truck.driver).toLowerCase().includes(q)
+      );
+      document.getElementById('fleet-grid').innerHTML = matches.map(truck => `
+        <article class="vehicle-tile">
+          <div class="vehicle-hero">
+            <div aria-hidden="true" class="vehicle-photo truck-${trucks.indexOf(truck)}"><i></i></div>
+            <span class="vehicle-state"><i style="background:${truck.color}"></i>${truck.status}</span>
+            <div class="vehicle-id"><strong>${truck === planTruck ? '<a href="planning.html">' + truck.id + ' ↗</a>' : truck.id}</strong><small>${truck.cap.split(' · ')[0]} · ${truck.pct}%</small></div>
+          </div>
+          <div class="vehicle-foot"><div><b>${truck.route}</b><span>${truck.driver.replace('Dock #','Bến ')}</span></div>
+            <div><span>Tải trên xe</span><strong>${truck.pct}%</strong></div>
+            <progress value="${truck.pct}" max="100" aria-label="Tỷ lệ tải"></progress>
+          </div>
+        </article>`).join('') || '<p>Không tìm thấy phương tiện.</p>';
+    }
+renderGrid();
+</script><template>
+{% macro fleet_grid() %}
+
+        <section class="card dashboard-summary"><div class="card-header"><h2 class="card-title">Tổng quan đội xe</h2></div><section class="grid-4 metrics">
+          {% for label,value,subtitle in [
+          ('Đội xe',vehicles|length,'Xe trong danh sách'),
+          ('Xe của kế hoạch',plan_plates|length if 'planning' in links else none,plan_name or ''),
+          ('Đang bảo dưỡng',maintenance_count,'Theo trạng thái kỹ thuật'),
+          ('Đơn trong kế hoạch',plan_orders,('%g kg'|format(plan_weight)) if plan_weight is not none else '')] %}
+          <article class="card"><span>{{ label }}</span><strong>{{ '%02d'|format(value) if value is not none else '—' }}</strong><small>{{ subtitle|e }}</small></article>{% endfor %}
+        </section></section>
+        <div class="card">
+          <div class="card-header">
+            <div><h3 class="card-title">Danh sách phương tiện</h3></div>
+            <div class="fleet-tools">
+              <input class="input" id="fleet-q" style="width:200px;" aria-label="Tìm biển số hoặc tài xế" placeholder="Tìm biển số, tài xế…" /><select class="select" id="fleet-filter" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>{% for state in fleet_states %}<option>{{ state|e }}</option>{% endfor %}</select>
+            </div>
+          </div>
+
+          <div class="grid-3" id="fleet-grid">{% for v in vehicles %}
+        <article class="vehicle-tile" data-state="{{ v.state|e }}" data-search="{{ ((v.license_plate or v.name) ~ ' ' ~ v.driver)|e }}">
+          <div class="vehicle-hero">{% if v.custom_vehicle_photo %}<img class="fleet-vehicle-photo" src="{{ v.custom_vehicle_photo|e }}" alt="Xe {{ (v.license_plate or v.name)|e }}" loading="lazy">{% endif %}
+            {% if v.can_edit_photo %}<button type="button" class="btn btn-sm vehicle-photo-trigger" data-vehicle-photo="{{ v.name|e }}" data-plate="{{ (v.license_plate or v.name)|e }}">{{ 'Đổi ảnh' if v.custom_vehicle_photo else 'Thêm ảnh' }}</button>{% endif %}
+            <span class="vehicle-state"><i style="background:{{ v.color }}"></i>{{ v.state|e }}</span>
+            <div class="vehicle-id"><strong><a href="?view=fleet&amp;selected={{ v.name|urlencode }}">{{ (v.license_plate or v.name)|e }} ↗</a></strong>
+              <small>{{ '%g kg'|format(v.custom_payload_capacity_kg) if v.custom_payload_capacity_kg else 'Chưa có tải trọng' }}{% if v.percent is not none %} · {{ v.percent }}%{% endif %}</small></div>
+          </div><div class="vehicle-foot"><div><b>{{ (v.route or 'Chưa có tuyến')|e }}</b><span>{{ (v.driver or 'Chưa phân tài xế')|e }}</span></div>
+          <div><span>Tải trên xe</span><strong>{{ (v.percent|string ~ '%') if v.percent is not none else '—' }}</strong></div>
+          {% if v.percent is not none %}<progress value="{{ v.percent }}" max="100" aria-label="Tỷ lệ tải"></progress>{% else %}<div style="height:6px;border-radius:4px;background:var(--border)" aria-label="Chưa có dữ liệu tải"></div>{% endif %}</div>
+        </article>{% endfor %}</div><p id="fleet-empty" {% if vehicles %}hidden{% endif %}>Không tìm thấy phương tiện.</p>
+        </div>
+      
+<script>
+(() => {
+  const search=document.getElementById('fleet-q'), state=document.getElementById('fleet-filter');
+  const cards=[...document.querySelectorAll('#fleet-grid .vehicle-tile')];
+  function filter() {
+    const term=search.value.trim().toLocaleLowerCase('vi');
+    cards.forEach(card=>card.hidden=!card.dataset.search.toLocaleLowerCase('vi').includes(term) || Boolean(state.value && card.dataset.state!==state.value));
+    document.getElementById('fleet-empty').hidden=cards.some(card=>!card.hidden);
+  }
+  search.addEventListener('input',filter);state.addEventListener('change',filter);
+})();
+</script>
+{% include "dp_dispatch/www/_vehicle_photo.html" %}
+{% endmacro %}
+</template>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="planning">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cargo Details & Load Planning — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content plan-page">
+<header class="plan-heading"><h2>51D-386.72 · Chi tiết xếp tải</h2><span id="status" class="badge badge-gray"></span>
+<div><a class="btn" href="#manifest">Xem bảng kê</a><button class="btn btn-primary" id="action"></button><a class="btn btn-primary" id="trip" href="mobile/index.html">Mở chuyến của tài xế</a></div></header>
+<div class="plan-workspace">
+<aside class="plan-info"><article class="card"><h3 class="card-title">Thông tin xe</h3><div class="driver-profile"><b>TM</b><span><small>Tài xế</small>Trần Quang Minh</span></div><dl class="vehicle-spec"><dt>Biển số</dt><dd>51D-386.72</dd><dt>Số điểm dừng</dt><dd>4 điểm</dd></dl><hr><label for="load-stop">Tải sau điểm dừng</label><select class="select" id="load-stop"><option>1 · Lấy hàng tại Đồng Khởi</option><option>2 · Giao hàng tại Bình Thạnh</option><option>3 · Lấy hàng tại Hai Bà Trưng</option><option>4 · Giao hàng tại Cây Điệp</option></select></article>
+<article class="card"><h3 class="card-title">Tải trọng & sức chứa</h3><div class="capacity-panel"><b id="load-percent"></b><div><small>Tải dự kiến</small><strong id="load-value" aria-live="polite"></strong><small>Mỗi ô tương ứng 20 kg</small></div></div></article></aside>
+<figure class="truck-stage" aria-label="Sơ đồ tải trên thùng xe"><div class="truck-photo"><div id="cargo-bed"></div></div></figure>
+<article class="card"><h3 class="card-title">Thứ tự lấy và giao</h3><ol class="plan-stops"><li>Đồng Khởi · Lấy 12 kiện</li><li>Bình Thạnh · Giao 12 kiện</li><li>Hai Bà Trưng · Lấy 8 kiện</li><li>Cây Điệp · Giao 8 kiện</li></ol></article>
+<article class="card" id="manifest"><div class="card-header"><h3 class="card-title">Bảng kê đơn vận chuyển</h3></div><div class="manifest-grid">
+<section><strong>DO-00007</strong><p>Đồng Khởi → Bình Thạnh</p><b>12 kiện · 240 kg</b></section><section><strong>DO-00008</strong><p>Hai Bà Trưng → Cây Điệp</p><b>8 kiện · 160 kg</b></section></div>
+<p id="hint" aria-live="polite"></p><a class="btn btn-sm" href="orders.html" id="order">Xem DO-00007</a></article></div>
+<section class="card" id="waiting-orders" hidden><div class="card-header"><h3 class="card-title">Đơn chờ điều phối</h3></div><div class="table-wrap"><table><thead><tr><th>Đơn vận chuyển</th><th>Khách hàng</th><th>Điểm lấy → giao</th><th>Khối lượng</th><th>Cước</th></tr></thead><tbody id="waiting-body"></tbody></table></div></section>
+</main>
+    </div>
+  </div>
+  
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/quotations.js"></script>
+<script>
+renderLayout('planning','Đội xe / Kế hoạch vận chuyển','<a class="btn btn-sm" href="fleet.html">Danh sách xe</a>',true);
+function renderLoad() {
+  const kg = [240, 0, 160, 0][document.getElementById('load-stop').selectedIndex];
+  const bed = document.getElementById('cargo-bed');
+  bed.replaceChildren();
+  for (let i = 0; i < 15; i++) {
+    const cell = document.createElement('span');
+    cell.textContent = String.fromCharCode(65 + Math.floor(i / 5)) + (i % 5 + 1);
+    if (i < kg / 20) {
+      cell.className = 'occupied';
+      const weight = document.createElement('b');
+      weight.textContent = '20 kg';
+      cell.appendChild(weight);
+    }
+    bed.appendChild(cell);
+  }
+  document.getElementById('load-value').textContent = kg + ' / 300 kg';
+  const pct = Math.round(kg / 300 * 100);
+  const dial = document.getElementById('load-percent');
+  dial.textContent = pct + '%';
+  dial.style.setProperty('--fill', pct + '%');
+}
+document.getElementById('load-stop').onchange = renderLoad;
+renderLoad();
+for (const q of getQuotes().filter(q => q.order && q.delivery && q.id !== firstQuote)) {
+  document.getElementById('waiting-orders').hidden = false;
+  const row = document.getElementById('waiting-body').insertRow();
+  const link = document.createElement('a');
+  link.href = orderUrl(q);
+  link.textContent = q.order;
+  row.insertCell().append(link);
+  for (const value of [q.customer,q.delivery[1] + ' → ' + q.delivery[4],q.qty * q.kg + ' kg',money(q.total)]) row.insertCell().textContent = value;
+}
+function renderPlan() {
+  const ready = demoReached('ready'), released = demoReached('released');
+  document.getElementById('status').textContent = released ? 'Released' : ready ? 'Ready' : 'Draft';
+  document.getElementById('hint').textContent = ready ? 'Lấy và giao DO-00007 trước khi lấy DO-00008. Tải cao nhất 240 kg.' : 'Cần hai đơn đã Submit để lập phương án. DO-00008 đã sẵn sàng.';
+  const action = document.getElementById('action');
+  action.style.display = released ? 'none' : '';
+  action.disabled = !demoReached('submitted');
+  action.textContent = ready ? 'Duyệt và phát hành chuyến' : 'Lập phương án';
+  document.getElementById('trip').style.display = released ? '' : 'none';
+}
+document.getElementById('action').onclick = () => {
+  advanceDemo(demoReached('ready') ? 'released' : 'ready');
+  renderPlan();
+};
+renderPlan();
+</script></body></html>

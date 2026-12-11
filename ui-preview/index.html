@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="index">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content dashboard">
+        <section class="card dashboard-summary"><div class="card-header"><h2 class="card-title">Tổng quan vận hành</h2><a class="btn btn-sm" id="continue"><span id="current-step"></span> →</a></div><section class="grid-4 metrics" aria-label="Chỉ số chuyến">
+          <article class="card"><span>Đơn đã Submit</span><strong id="orders-count"></strong><small>Trong 2 đơn của kế hoạch</small></article>
+          <article class="card"><span>Xe theo kế hoạch</span><strong>01</strong><small>51D-386.72 · tải trọng 300 kg</small></article>
+          <article class="card"><span>Tổng hàng dự kiến</span><strong>400 <em>kg</em></strong><small>20 kiện qua hai lượt lấy hàng</small></article>
+          <article class="card"><span>Cước đã thu</span><strong id="collection"></strong><small>Trên tổng cước 1.000.000 đ</small></article>
+        </section>
+        </section><!-- Middle 45/55: Delivery Performance Chart + Bản đồ đội xe Map -->
+        <div class="grid-45-55">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Hiệu suất giao hàng</h3>
+              </div>
+              <span class="btn btn-sm" style="cursor:default;">Theo giờ</span>
+            </div>
+            <div style="display:flex;gap:16px;font-size:12px;margin-bottom:8px;">
+              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--text-2);"><span class="dot" style="color:var(--primary);"></span>Đã giao</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--muted);"><span class="dot" style="color:#42b8ad;"></span>Trễ hẹn</span>
+            </div>
+            <svg viewBox="0 0 460 220" style="width:100%;height:215px;display:block;">
+              <defs>
+                <linearGradient id="hArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#16a34a" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#16a34a" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3">
+                <line x1="34" y1="25" x2="445" y2="25"/><line x1="34" y1="68" x2="445" y2="68"/>
+                <line x1="34" y1="110" x2="445" y2="110"/><line x1="34" y1="152" x2="445" y2="152"/>
+                <line x1="34" y1="190" x2="445" y2="190" stroke-dasharray="0"/>
+              </g>
+              <g fill="var(--muted-2)" font-size="10.5" text-anchor="end">
+                <text x="28" y="29">600</text><text x="28" y="72">400</text><text x="28" y="114">200</text><text x="28" y="194">0</text>
+              </g>
+              <!-- Delayed line -->
+              <polyline fill="none" stroke="#42b8ad" stroke-width="1.8" points="50,180 115,176 180,172 245,165 310,160 375,156 435,152"/>
+              <!-- Delivered area & line -->
+              <path d="M 50 182 L 115 168 L 180 148 L 245 124 L 310 92 L 375 64 L 435 42 L 435 190 L 50 190 Z" fill="url(#hArea)"/>
+              <polyline fill="none" stroke="#16a34a" stroke-width="2.2" points="50,182 115,168 180,148 245,124 310,92 375,64 435,42"/>
+              <!-- Nodes -->
+              <g fill="#fff" stroke="#16a34a" stroke-width="2">
+                <circle cx="50" cy="182" r="3.5"/><circle cx="115" cy="168" r="3.5"/><circle cx="180" cy="148" r="3.5"/>
+                <circle cx="245" cy="124" r="3.5"/><circle cx="310" cy="92" r="4.5"/><circle cx="375" cy="64" r="3.5"/><circle cx="435" cy="42" r="3.5"/>
+              </g>
+              <!-- Floating Tooltip Card -->
+              <line x1="310" y1="25" x2="310" y2="190" stroke="#42b8ad" stroke-dasharray="3 3"/>
+              <rect x="135" y="34" width="150" height="58" rx="8" fill="#ffffff" stroke="#e5e7eb"/>
+              <text x="147" y="51" font-size="10.5" font-weight="600" fill="#111827">Hôm nay · 14:00</text>
+              <circle cx="151" cy="66" r="3" fill="#16a34a"/><text x="159" y="69" font-size="10.5" fill="#6b7280">Đã giao</text>
+              <text x="273" y="69" text-anchor="end" font-size="10.5" font-weight="700" fill="#111827">340</text>
+              <circle cx="151" cy="81" r="3" fill="#42b8ad"/><text x="159" y="84" font-size="10.5" fill="#6b7280">Trễ hẹn</text>
+              <text x="273" y="84" text-anchor="end" font-size="10.5" font-weight="700" fill="#111827">55</text>
+              <g fill="var(--muted-2)" font-size="10.5" text-anchor="middle">
+                <text x="50" y="208">06:00</text><text x="115" y="208">08:00</text><text x="180" y="208">10:00</text>
+                <text x="245" y="208">12:00</text><text x="310" y="208">14:00</text><text x="375" y="208">16:00</text><text x="435" y="208">18:00</text>
+              </g>
+            </svg>
+          </div>
+
+<article class="card map-card">
+  <div class="card-header"><h3 class="card-title">Bản đồ đội xe</h3><a href="tracking.html" class="btn btn-sm">Theo dõi chuyến ↗</a></div>
+  <div class="fleet-map">
+    <a class="map-marker" style="left:21%;top:32%" href="tracking.html">51D-386.72<i>➤</i></a>
+    <span class="map-marker pickup" style="left:51%;top:55%">51C-702.18<i>➤</i></span>
+    <span class="map-marker" style="left:75%;top:28%">51D-229.45<i>➤</i></span>
+    <span class="hub" style="left:15%;top:67%">Kho Quận 1</span><span class="hub" style="left:61%;top:70%">Bình Thạnh</span>
+    <small class="map-credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></small>
+  </div><div class="map-legend"><span>● Đang chạy</span><span>● Lấy hàng</span><span>● Kho hàng</span></div>
+</article></div>
+<section class="dash-bottom">
+  <article class="card"><div class="card-header"><h3 class="card-title">Đội xe vận hành</h3><a href="fleet.html">Xem tất cả ↗</a></div><div id="fleet-list"></div></article>
+  <article class="card"><div class="card-header"><h3 class="card-title">Tình trạng xếp tải</h3><a href="planning.html">Chi tiết ↗</a></div>
+    <div class="load-stats"><div><b>02</b>Đơn theo kế hoạch</div><div><b>80%</b>Tỷ lệ tải đỉnh</div><div><b>400 kg</b>Tổng khối lượng</div><div><b>300 kg</b>Tải trọng xe</div></div>
+  </article>
+  <article class="card"><h3 class="card-title">Trạng thái báo giá</h3><div class="status-ring"><div><b>03</b><small>Tổng báo giá</small></div></div><div class="ring-key" id="ring-key"></div></article>
+</section></main>
+    </div>
+  </div>
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script>
+renderLayout('index', 'Tổng quan vận hành');
+    const steps = {
+      quotation: ['Tạo đơn từ báo giá đã được khách duyệt', 'sales.html'],
+      submitted: ['Lập phương án vận chuyển', 'planning.html'],
+      ready: ['Duyệt kế hoạch và phát hành chuyến', 'planning.html'],
+      released: ['Tài xế bắt đầu chuyến', 'mobile/index.html'],
+      started: ['Xác nhận giao nhận tại Cây Điệp', 'mobile/index.html'],
+      delivered: ['Gửi yêu cầu kết thúc chuyến', 'mobile/index.html'],
+      requested: ['Chờ System Manager duyệt hoàn tất', 'tracking.html'],
+      completed: ['Chuyến đã hoàn tất · Xem đối soát', 'accounts.html']
+    };
+    const [label, href] = steps[demoStage()];
+    document.getElementById('current-step').textContent = label;
+    document.getElementById('continue').href = href;
+    document.getElementById('orders-count').textContent = demoReached('submitted') ? '02' : '01';
+    document.getElementById('collection').textContent = demoReached('delivered') ? '1.000.000 đ' : demoReached('started') ? '600.000 đ' : '0 đ';
+    const vehicles = [['51D-386.72','Đồng Khởi','Cây Điệp'],['51C-702.18','Tân Bình','Thủ Đức']];
+    document.getElementById('fleet-list').innerHTML = vehicles.map(([plate, from, to]) =>
+      `<a href="fleet.html" class="fleet-row"><strong>${plate}</strong><div>${DP_TRUCK_SVG()}<span>${from}</span><i>➜</i><span>${to}</span></div></a>`
+    ).join('');
+    const linked = demoReached('submitted');
+    document.querySelector('.status-ring').style.setProperty('--ordered', linked ? '66.67%' : '33.33%');
+    document.getElementById('ring-key').textContent = linked ? '2 đã tạo đơn · 1 chờ duyệt' : '1 đã tạo đơn · 1 đã đồng ý · 1 chờ duyệt';
+
+</script><template>
+{% macro overview() %}
+<section class="card dashboard-summary">
+  <header class="card-header"><h2 class="card-title">Tổng quan vận hành</h2></header>
+  <div class="grid-4 metrics">{% for key,label,count in cards %}
+    <a class="card" href="?view={{ key|e }}"><span>{{ label|e }}</span><strong>{{ count }}</strong></a>
+  {% endfor %}</div>
+</section>
+{% if recent_groups %}<section class="grid-2">{% for label,key,group in recent_groups %}
+  <article class="card"><header class="card-header"><h2 class="card-title">{{ label|e }}</h2><a href="?view={{ key|e }}">Xem tất cả ↗</a></header>
+  {% for name,href in group %}<p><a class="quote-code" href="{{ href|e }}">{{ name|e }}</a></p>{% else %}<p>Chưa có hồ sơ.</p>{% endfor %}</article>
+{% endfor %}</section>{% endif %}
+{% endmacro %}
+</template>
+</body>
+</html>

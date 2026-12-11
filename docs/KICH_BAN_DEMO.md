@@ -1,4 +1,61 @@
-# Demo điều phối hai đơn bằng xe 300 kg
+# Chạy thử Đông Phong Logistics trên ERPNext v16
+
+## Demo chính · Từ báo giá theo km đến hoàn tất chuyến
+
+Dự kiến 15–25 phút. Mở [cổng Logistics](http://localhost:8086/logistics) bằng tài khoản điều phối có quyền báo giá và duyệt chuyến. Mở [lịch trình tài xế](http://localhost:8086/logistics?view=driver) bằng tài khoản tài xế trong cửa sổ riêng tư. Mã báo giá, đơn, kế hoạch và chuyến phát sinh mới ở mỗi lần chạy. Ghi lại bốn mã này để theo dõi đúng hồ sơ. Dùng tài khoản thử nghiệm trên site local. Bấm xác nhận hoặc ghi sổ trong demo sẽ tạo chứng từ thật trên site đó.
+
+| Thông tin nhập | Giá trị trên site đã kiểm tra |
+|---|---|
+| Công ty | Công ty Phân phối Đông Phong |
+| Khách và dịch vụ | Bao bì An Phú · VC-BAO-BI-CARTON |
+| Điểm lấy | Kho trung chuyển Hai Bà Trưng-Shipping |
+| Điểm giao | Điểm nhận hàng Cây Điệp-Shipping |
+| Hàng | 3 kiện × 20 kg/kiện = 60 kg |
+| Xe và tài xế | 51D-386.72 (300 kg) · Trần Quang Minh (HR-DRI-2026-00001). Kiểm tra xe và tài xế còn trống trong khung giờ demo. |
+
+### 1. Nhập yêu cầu và chốt cước
+
+1. Mở [Tạo báo giá](http://localhost:8086/logistics?view=sales&create=1). Chọn khách, công ty, hai địa chỉ và dịch vụ trong bảng. Nhập **3** ở số kiện, **20** ở khối lượng mỗi kiện.
+2. Bấm **Tính cước theo km**. Với biểu FT-00003 và dữ liệu hiện tại, kết quả là **0,643 km · 60 kg · 132.500 đ trước thuế**. Phần vận chuyển chạm sàn 100.000 đ, cộng 6.000 đ xử lý 3 kiện rồi chia 0,8.
+3. Bấm **Lưu báo giá nháp**. Mở báo giá vừa lưu, bấm **Xác nhận báo giá**, sau đó **Ghi nhận khách đã đồng ý**. Kiểm tra có nút tạo đơn. Để thử nhánh từ chối, kiểm tra trước khi ghi nhận khách đồng ý: hệ thống phải chặn tạo đơn.
+4. Để giải thích cách tính theo km, mở [Biểu cước](http://localhost:8086/logistics?view=tariffs) ở tab khác. Tính thử **30 km, 3 kiện, 60 kg** sẽ được **330.000 đ**. Giữ nguyên các hệ số khi trình bày để kết quả ở bước 2 có thể lặp lại.
+
+### 2. Tạo đơn và lập chuyến
+
+1. Từ báo giá đã được đồng ý, chọn **Tạo đơn vận chuyển**. Kiểm tra tổng **60 kg** và cước đã chốt. Điền người gửi, người nhận và điện thoại thử. Trong bước địa chỉ, chọn **Hẻm 179 Hai Bà Trưng** và **Đường Cây Điệp** từ danh sách gợi ý. Form đơn dùng địa chỉ đường phố; kiểm tra thông báo địa chỉ đã xác minh.
+2. Chọn thu cước khi giao. Đặt cả hai khung giờ từ thời điểm demo tới khoảng bốn giờ sau, thời gian làm hàng **5 phút/điểm**. Xác nhận đơn. Kết quả mong đợi: đơn đã Submit, chờ phân chuyến.
+3. Mở [Kế hoạch vận chuyển](http://localhost:8086/logistics?view=planning), chọn **Lập kế hoạch mới**, thêm đơn vừa tạo, xe và tài xế ở bảng trên. Chọn kho Hai Bà Trưng làm điểm xuất phát. Đặt giờ xuất phát khoảng **10 phút sau thời điểm hiện tại** và kết thúc sau khi giao xong. Giờ xuất phát phải còn ở tương lai lúc duyệt.
+4. Lưu rồi bấm **Tính phương án**. Tải lại khi tác vụ nền hoàn tất. Chỉ bấm **Duyệt và phát hành chuyến** khi trạng thái là **Ready**. Phương án phải có điểm lấy trước điểm giao, tải sau điểm lấy **60 kg**, sau điểm giao **0 kg**. Ghi lại mã chuyến.
+5. Nếu không ra phương án, kiểm tra khung giờ, tọa độ, lịch xe/tài xế và tình trạng bảo dưỡng. Nếu đã qua giờ khởi hành khi duyệt, lập lại lịch ở tương lai.
+
+### 3. Tài xế giao hàng và điều phối đối chiếu
+
+1. Trong cửa sổ tài xế, chọn đúng mã chuyến, bấm **Bắt đầu chuyến**. Điều phối mở [Theo dõi chuyến](http://localhost:8086/logistics?view=tracking) và chọn cùng mã.
+2. Ở điểm lấy, ghi nhận người bàn giao, thời điểm thực tế, lấy **3 kiện**, còn chờ **0** rồi xác nhận. Kết quả phải là **60 kg trên xe**.
+3. Ở điểm giao, nhập người nhận, giao đủ **3 kiện**, còn chờ **0**, chọn tiền mặt và nhập số thu đúng theo cước trên đơn. Với dữ liệu trên và không có thuế hoặc chiết khấu bổ sung, số thu là **132.500 đ**. Có thể đính kèm ảnh biên nhận thử.
+4. Kiểm tra tải còn **0 kg**. Tài xế gửi yêu cầu hoàn tất, quản trị mở chuyến và duyệt. Trạng thái cuối phải là **Completed**. Tài xế không tự duyệt hoàn tất.
+5. Nếu muốn trình diễn kế toán, mở đơn để lập hóa đơn cước và mở phiếu giao để hạch toán khoản đã thu, sau đó mở [Kế toán và đối soát](http://localhost:8086/logistics?view=accounts). Trước khi ghi sổ, đối chiếu đúng mã chuyến, khách, quỹ và số thực thu. Thu tiền trên phiếu giao và hạch toán khoản thu là hai bước riêng.
+
+### 4. Nhánh GPS và tái tối ưu
+
+Đơn một điểm lấy, một điểm giao ở trên phù hợp để trình diễn quy trình. Để **thấy đổi thứ tự**, cần chuyến có ít nhất hai điểm còn lại có thể hoán đổi hợp lệ. Dùng hai đơn, hoặc chuẩn bị riêng một chuyến thử. Theo [hướng dẫn simulator GPS](GPS_INTEGRATION.md), cấp các điểm GPS cho đúng xe và đúng mã chuyến **In Transit**. APK hiện chỉ hiển thị lịch trình; việc mở APK không phát sinh vị trí.
+
+Kết quả mong đợi: xe chỉ lệch tuyến nhưng vẫn kịp giờ thì giữ tuyến. Khi GPS còn mới, xác nhận lệch tuyến hoặc dừng lâu và ETA dự báo trễ, hệ thống tìm phương án tốt hơn. Nếu áp dụng được, web và app hiển thị lý do, thời điểm đổi và thứ tự mới. Dừng simulator sẽ dẫn đến cảnh báo mất tín hiệu sau ngưỡng giám sát.
+
+### Biên bản kiểm tra ngày 11/12/2026
+
+- 40 bài Python của ứng dụng, 8 bài của optimizer và 4 bộ JavaScript đạt. Đã chạy các bài tích hợp vận chuyển, lập kế hoạch, GPS, sự cố, giám sát và kế toán trên MariaDB. Dữ liệu nghiệp vụ thử được rollback.
+- Trên Edge đã mở 13 màn hình nghiệp vụ, 20 danh sách DocType từ menu và 11 trang chi tiết có bản ghi. Đã bấm tính thử biểu cước và tính báo giá thực tế. Kiểm tra từng trang ở đây là mở trang và phát hiện lỗi JavaScript; các thao tác ghi nghiệp vụ được kiểm tra riêng.
+- Đã chạy một chuỗi qua các hàm của cổng web từ báo giá trên tới đơn 60 kg, cước 132.500 đ, tính tuyến OSRM/OR-Tools, duyệt phát hành và bắt đầu chuyến. Luồng xác nhận giao/hoàn, thu cước, duyệt hoàn tất và hạch toán được chạy trong các bài tích hợp riêng.
+- Đã kiểm tra sửa biểu cước, chặn lưu phiên bản cũ, thêm/sửa địa chỉ, bảo dưỡng giữ xe và nghiệm thu trả xe. Hai hàng đợi short/long đều chạy được tác vụ. Bài kiểm tra lập kế hoạch gọi solver thật; chưa bấm chờ toàn bộ chuỗi hàng đợi từ trình duyệt.
+- Với hai đơn và cảnh báo/vị trí GPS mô phỏng, solver thật cùng cơ sở dữ liệu đã đổi thứ tự, giảm từ **1 điểm trễ 309 giây xuống 0**. Chưa chạy một chuyến GPS ngoài đường hay xác nhận trên điện thoại vật lý. Android build debug thành công.
+- Hai bài test cũ được cập nhật: lịch thanh toán trong báo giá mẫu lập kế hoạch và cách tạo chuyến mẫu cho bộ test quy tắc xe. Kiểm tra phát hành bắt buộc qua kế hoạch vẫn chạy ở bài tích hợp riêng.
+
+---
+
+Phần dưới dùng bộ chứng từ và giá nhập tay trước khi có biểu cước theo km. Dùng phần trên để demo luồng báo giá hiện tại.
+
+## Kịch bản cũ · Hai đơn theo báo giá nhập tay
 
 Hai khách cần giao tổng cộng 400 kg. Người trình bày lập báo giá, cho OR-Tools tính thứ tự lấy/giao, theo dõi tài xế rồi đối chiếu 1.000.000 đồng tiền cước với số thực thu.
 

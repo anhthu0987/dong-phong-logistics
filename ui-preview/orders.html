@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi" data-erp-view="orders">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create new shipment — Đông Phong Logistics</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+ 
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="main-wrap">
+      <nav class="mobile-nav" id="app-mobile-nav"></nav>
+      <header class="topbar" id="app-topbar"></header>
+
+      <main class="content orders-page">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:600;">Đơn vận chuyển · DP-DO-2026-00007</h2>
+          <p class="card-sub">Bao bì An Phú · Báo giá SAL-QTN-2026-00008 · 600.000 đ</p>
+        </div>
+
+        <!-- 3-Step Horizon Progress Bar -->
+        <div class="grid-3" style="gap:10px;">
+          <button class="step-tab" onclick="goStep(1)">
+            <div class="progress-track" style="height:4px;margin-bottom:8px;"><div class="progress-fill" id="bar-1" style="width:100%;"></div></div>
+            <div style="font-size:12px;font-weight:600;" id="lbl-1">1. Chi tiết kiện hàng</div>
+          </button>
+          <button class="step-tab" onclick="goStep(2)">
+            <div class="progress-track" style="height:4px;margin-bottom:8px;"><div class="progress-fill" id="bar-2" style="width:0%;"></div></div>
+            <div style="font-size:12px;font-weight:600;color:var(--muted);" id="lbl-2">2. Người gửi &amp; Người nhận</div>
+          </button>
+          <button class="step-tab" onclick="goStep(3)">
+            <div class="progress-track" style="height:4px;margin-bottom:8px;"><div class="progress-fill" id="bar-3" style="width:0%;"></div></div>
+            <div style="font-size:12px;font-weight:600;color:var(--muted);" id="lbl-3">3. Cước &amp; khung giờ</div>
+          </button>
+        </div>
+
+        <div class="grid-2-1">
+          <!-- Left Form Steps -->
+          <div class="card">
+            <!-- STEP 1 -->
+            <div id="step-1">
+              <div class="card-header">
+                <div><h3 class="card-title">Chi tiết kiện hàng</h3><p class="card-sub">Thông số kiện hàng &amp; dịch vụ vận chuyển</p></div>
+              </div>
+              <div class="grid-3" style="margin-bottom:14px;">
+                <div class="field"><label>Dịch vụ (Item)</label><select class="select" id="in-type" onchange="syncSummary()"><option value="VC-BAO-BI-CARTON">VC-BAO-BI-CARTON</option><option value="VC-HANG-LANH">VC-HANG-LANH</option></select></div>
+                <div class="field"><label>Số kiện (Quantity)</label><input class="input mono" id="in-qty" type="number" value="12" oninput="syncSummary()" /></div>
+                <div class="field"><label>Tổng khối lượng (kg)</label><input class="input mono" id="in-kg" type="number" value="240" oninput="syncSummary()" /></div>
+              </div>
+              <div class="field" style="margin-bottom:16px;">
+                <label>Mô tả hàng hóa</label>
+                <textarea class="textarea" rows="3">12 kiện bao bì carton (20 kg/kiện) từ Bao bì An Phú — giao trong ngày.</textarea>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <a href="sales.html" class="btn">Hủy</a>
+                <button class="btn btn-primary" onclick="goStep(2)">Tiếp tục</button>
+              </div>
+            </div>
+
+            <!-- STEP 2 -->
+            <div id="step-2" style="display:none;">
+              <div class="card-header">
+                <div><h3 class="card-title">Người gửi và người nhận</h3><p class="card-sub">Thông tin liên hệ và địa chỉ lấy/giao</p></div>
+              </div>
+              <div class="grid-2" style="margin-bottom:16px;">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <strong style="font-size:12.5px;">Người gửi (Sender)</strong>
+                  <div class="field"><label>Họ tên</label><input class="input" id="in-sender" value="Nguyễn Hoài An" oninput="syncSummary()" /></div>
+                  <div class="field"><label>Điểm lấy hàng</label><input class="input" id="in-from" value="Đồng Khởi, Q.1" oninput="syncSummary()" /></div>
+                  <div class="field"><label>Tọa độ (Lat, Lng)</label><input class="input mono" value="10.776900, 106.700900" /></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <strong style="font-size:12.5px;">Người nhận (Receiver)</strong>
+                  <div class="field"><label>Họ tên</label><input class="input" id="in-receiver" value="Lê Thanh Hương" oninput="syncSummary()" /></div>
+                  <div class="field"><label>Điểm giao hàng</label><input class="input" id="in-to" value="Bình Thạnh, TP.HCM" oninput="syncSummary()" /></div>
+                  <div class="field"><label>Tọa độ (Lat, Lng)</label><input class="input mono" value="10.800700, 106.711700" /></div>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <button class="btn" onclick="goStep(1)">Quay lại</button>
+                <button class="btn btn-primary" onclick="goStep(3)">Tiếp tục</button>
+              </div>
+            </div>
+
+            <!-- STEP 3 -->
+            <div id="step-3" style="display:none;">
+              <div class="card-header">
+                <div><h3 class="card-title">Dịch vụ vận chuyển</h3><p class="card-sub">Kiểm tra cước và khung giờ giao nhận</p></div>
+              </div>
+              <p>Cước theo báo giá đã Submit và được khách hàng chấp thuận.</p><div class="field" style="margin-bottom:16px;">
+                <label>Khung giờ lấy / giao</label>
+                <input class="input mono" value="08:00 – 18:00" />
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <button class="btn" onclick="goStep(2)">Quay lại</button>
+                <button class="btn btn-primary" onclick="submitOrder()">Submit đơn vận chuyển</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Shipment Summary -->
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Tóm tắt đơn vận chuyển</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Dịch vụ</span><strong class="mono" id="sum-type">VC-BAO-BI-CARTON</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Số lượng</span><strong class="mono" id="sum-qty">12 kiện</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Tổng tải trọng</span><strong class="mono" id="sum-kg">240 kg</strong></div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+                <strong id="sum-from">Đồng Khởi</strong>
+                <span style="color:var(--primary);font-weight:700;">──→</span>
+                <strong id="sum-to">Bình Thạnh</strong>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-weight:600;">Tổng cước</span>
+                <span class="mono" id="sum-total" style="font-size:20px;font-weight:700;color:var(--primary);">600.000 đ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal-backdrop" id="success-modal">
+    <div class="modal-card">
+      <div style="width:52px;height:52px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px;">✓</div>
+      <h3 style="margin:0 0 6px;font-size:17px;">Đã Submit đơn vận chuyển</h3>
+      <p class="card-sub" style="margin-bottom:18px;">Đơn <strong>DP-DO-2026-00007</strong> đã được tạo và sẵn sàng đưa vào Transport Plan.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="planning.html" class="btn btn-primary">Xếp tải &amp; Tối ưu tuyến ngay</a>
+        <button class="btn" onclick="document.getElementById('success-modal').classList.remove('open')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  
+  
+  
+<script src="assets/portal.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/quotations.js"></script>
+<script>
+renderLayout('orders', 'Đơn vận chuyển / Chi tiết đơn');
+    let fee = 600000;
+    function goStep(n) {
+      [1, 2, 3].forEach(i => {
+        document.getElementById('step-' + i).style.display = i === n ? 'block' : 'none';
+        document.getElementById('bar-' + i).style.width = i <= n ? '100%' : '0%';
+        document.getElementById('lbl-' + i).style.color = i <= n ? 'var(--text)' : 'var(--muted)';
+      });
+    }
+        const source = new URLSearchParams(location.search).get('quotation') || firstQuote;
+    const quote = getQuotes().find(q => q.id === source);
+    const deliveryFields = [...document.querySelectorAll('#step-2 input, #step-3 input')];
+    function populateOrder() {
+      if (!quote || quote.status === 'pending') { location.replace('sales.html'); return; }
+      fee = quote.total;
+      document.querySelector('.orders-page h2').textContent = quote.order || 'Đơn vận chuyển mới';
+      document.querySelector('.orders-page h2 + p').textContent = [quote.customer,quote.id,money(fee)].join(' · ');
+      document.getElementById('in-type').value = quote.item;
+      document.getElementById('in-type').disabled = true;
+      for (const [id, value] of [['in-qty',quote.qty],['in-kg',quote.qty * quote.kg]]) {
+        const input = document.getElementById(id);
+        input.value = value;
+        input.readOnly = true;
+      }
+      document.querySelector('textarea').value = quote.description || quote.item + ' · ' + quote.customer;
+      deliveryFields.forEach((field, i) => {
+        if (quote.delivery) field.value = quote.delivery[i];
+        else if (source !== firstQuote && i < 6) field.value = '';
+        field.required = true;
+        field.readOnly = Boolean(quote.order);
+      });
+      if (quote.order) document.querySelector('[onclick="submitOrder()"]').textContent = 'Xem đơn đã Submit';
+      syncSummary();
+    }
+    function submitOrder() {
+      const rows = getQuotes();
+      const current = rows.find(q => q.id === source);
+      if (!current || current.status === 'pending') return;
+      if (!current.order) {
+        const missing = deliveryFields.find(field => !field.value.trim());
+        if (missing) {
+          goStep(missing.closest('#step-2') ? 2 : 3);
+          missing.focus();
+          missing.reportValidity();
+          return;
+        }
+        current.order = source === firstQuote ? 'DP-DO-2026-00007' : nextDocumentId('DP-DO',rows.map(q => q.order));
+        current.status = 'ordered';
+        current.delivery = deliveryFields.map(field => field.value.trim());
+        current.description = document.querySelector('textarea').value;
+        saveQuotes(rows);
+        if (source === firstQuote) advanceDemo('submitted');
+      }
+      document.querySelector('#success-modal strong').textContent = current.order;
+      if (source !== firstQuote) {
+        const next = document.querySelector('#success-modal a');
+        next.href = 'planning.html#waiting-orders';
+        next.textContent = 'Xem đơn chờ điều phối';
+      }
+      document.getElementById('success-modal').classList.add('open');
+    }
+    populateOrder();
+function syncSummary() {
+      document.getElementById('sum-type').textContent = document.getElementById('in-type').value;
+      const q = document.getElementById('in-qty').value || 0;
+      document.getElementById('sum-qty').textContent = q + ' kiện';
+      document.getElementById('sum-kg').textContent = (document.getElementById('in-kg').value || 0) + ' kg';
+      document.getElementById('sum-from').textContent = document.getElementById('in-from').value.split(',')[0];
+      document.getElementById('sum-to').textContent = document.getElementById('in-to').value.split(',')[0];
+      
+      document.getElementById('sum-total').textContent = fee.toLocaleString('vi-VN') + ' đ';
+    }
+</script><template>
+{% macro order_form() %}
+<section class="orders-page content">
+<div class="card-header"><div><h2 class="card-title">{{ order.name|e }}{% if order_expired %} · Quá hạn{% endif %}</h2><p class="card-sub">{{ order.customer|e }} · {{ order.quotation|e }}</p></div><a class="btn" href="?view=orders">Danh sách đơn</a></div>
+<div class="grid-3">{% for label,fields in order_steps %}<button class="step-tab" data-step="{{ loop.index }}"><div class="progress-track"><div class="progress-fill"></div></div>{{ loop.index }}. {{ label|e }}</button>{% endfor %}</div>
+<div class="grid-2-1"><article class="card">{% for label,fields in order_steps %}<section data-panel="{{ loop.index }}" {% if not loop.first %}hidden{% endif %}><h3 class="card-title">{{ label|e }}</h3>
+{% if loop.first %}<div class="table-wrap"><table><thead><tr><th>Dịch vụ</th><th>Số lượng</th><th>Đơn vị</th><th>Kg mỗi đơn vị</th></tr></thead><tbody>{% for item in package_rows %}<tr><td>{{ item.item_code|e }}</td><td>{{ item.qty|e }}</td><td>{{ item.uom|e }}</td><td>{{ item.weight_kg|e }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}{% if loop.last %}{% if order_details %}<dl>{% for label, value in order_details %}<div><dt>{{ label|e }}</dt><dd>{{ value|striptags|e }}</dd></div>{% endfor %}</dl>{% endif %}{% endif %}<dl class="vehicle-spec">{% for field in fields if field in order_readable %}<dt>{{ order_labels[field]|e }}</dt><dd>{{ (order.get(field) or '—')|e }}</dd>{% endfor %}</dl>{% endif %}</section>{% endfor %}</article>
+<aside class="card"><h3 class="card-title">Tóm tắt đơn vận chuyển</h3><dl class="vehicle-spec"><dt>Khách hàng</dt><dd>{{ order.customer|e }}</dd><dt>Tổng tải trọng</dt><dd>{{ order.total_weight_kg|e }} kg</dd><dt>Tổng cước</dt><dd>{{ order.get_formatted("shipping_fee")|e }}</dd></dl></aside></div></section>
+<script>for(const tab of document.querySelectorAll('[data-step]')) tab.onclick=()=>{for(const panel of document.querySelectorAll('[data-panel]')) panel.hidden=panel.dataset.panel!==tab.dataset.step;};</script>
+{% endmacro %}
+</template></body>
+</html>

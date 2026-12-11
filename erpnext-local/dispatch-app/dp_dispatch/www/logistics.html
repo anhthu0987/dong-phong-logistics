@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title|e }} · Đông Phong</title>
+  <link rel="stylesheet" href="/assets/logistics-ui/styles.css">{% if ops=='driver' %}
+  <link rel="stylesheet" href="/assets/logistics-ui/driver.css">
+  <style>
+    .app-shell>.sidebar,
+    .mobile-nav,
+    .main-wrap>.topbar {
+      display: none
+    }
+
+    .app-shell {
+      display: block
+    }
+
+    .main-wrap {
+      margin: 0
+    }
+
+    .content {
+      padding: 0
+    }
+  </style>{% endif %}
+</head>
+{% if login_screen %}
+
+<body class="auth-shell">{% from "dp_dispatch/templates/ui/login.html" import login with context %}{{ login() }}{% else
+  %}
+
+  <body class="logistics-portal">
+    <div class="app-shell">
+      <aside class="sidebar" id="app-sidebar">
+        <div class="brand">
+          <div class="brand-logo"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
+            </svg></div>
+          <span class="brand-text brand-title">Đông Phong</span>
+          <button type="button" class="sidebar-toggle" aria-controls="sidebar-menu"><svg aria-hidden="true" width="17"
+              height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <path d="M9 4v16" />
+            </svg></button>
+        </div>
+        <div class="nav-section" id="sidebar-menu">
+          <a class="nav-item {{ 'active' if view=='index' }}" href="?view=index" title="Tổng quan">Tổng quan</a>
+          {% for group,items,opened in module_menu %}<details class="module-nav" {{ 'open' if opened }}>
+            <summary class="nav-item" title="{{ group|e }}"><strong>{{ group|e }}</strong></summary>
+            {% for caption,link,active in items %}<a class="nav-item {{ 'active' if active }}" href="{{ link|e }}"
+              title="{{ caption|e }}" {% if active %}aria-current="page" {% endif %}>{{ caption|e }}</a>{% endfor %}
+          </details>{% endfor %}
+        </div>
+        <div class="sidebar-bottom">
+          <button class="btn btn-sm" style="width:100%;" id="logout" data-token="{{ csrf_token|e }}">Đăng xuất</button>
+        </div>
+      </aside>
+      <script>
+        const sidebar = document.getElementById('app-sidebar'), toggle = sidebar.querySelector('.sidebar-toggle');
+        function collapse(value) { sidebar.classList.toggle('rail', value); toggle.setAttribute('aria-expanded', String(!value)); toggle.setAttribute('aria-label', value ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'); }
+        collapse(localStorage.getItem('dp_sidebar') === 'collapsed');
+        toggle.onclick = () => { collapse(!sidebar.classList.contains('rail')); localStorage.setItem('dp_sidebar', sidebar.classList.contains('rail') ? 'collapsed' : 'expanded'); };
+      </script>
+      <div class="main-wrap">
+        <nav class="mobile-nav" aria-label="Điều hướng">
+          <details class="mobile-menu">
+            <summary>Menu nghiệp vụ</summary>
+            <div><a href="?view=index">Tổng quan</a>{% for group,items,opened in module_menu %}<details>
+                <summary>{{ group|e }}</summary>{% for caption,link,active in items %}<a href="{{ link|e }}">{{
+                  caption|e }}</a>{% endfor %}
+              </details>{% endfor %}</div>
+          </details>
+        </nav>
+        <header class="topbar">
+          <h1>{{ title|e }}</h1>
+          <div class="topbar-actions"><span>{{ user|e }}</span>{% if
+            can_create_quote %}<a class="btn btn-primary" href="?view=sales&amp;create=1">+ Tạo báo giá</a>{% endif
+            %}</div>
+        </header>
+        <main class="content {{ 'dashboard' if view == 'index' else '' }}">
+          {% if view=="records" %}{% include "dp_dispatch/www/_directory.html" %}
+          {% elif view=="tariffs" %}{% include "dp_dispatch/www/_tariff.html" %}
+          {% elif ops %}{% include "dp_dispatch/www/_operations.html" %}
+          {% elif view == 'fleet' %}{% from "dp_dispatch/templates/ui/fleet.html" import fleet_grid with context %}
+          <div class="card-header" style="margin-bottom:0;">
+            <div>
+              <h2 class="card-title">Đội xe vận hành</h2>
+              <p class="card-sub">Quản lý danh sách xe và tải trọng khai thác</p>
+            </div>{% if can_add_vehicle %}<button type="button" class="btn btn-primary" id="btn-add-vehicle">+ Thêm
+              xe</button>{% endif %}
+          </div>
+          {{ fleet_grid() }}
+          {% if can_add_vehicle %}<dialog id="add-vehicle-dialog" class="quote-drawer"
+            aria-labelledby="add-vehicle-title">
+            <header class="card-header">
+              <h2 class="card-title" id="add-vehicle-title">Thêm xe mới</h2><button type="button" class="btn btn-sm"
+                id="close-add-vehicle">Đóng</button>
+            </header>
+            <form id="add-vehicle-form">
+              <div id="add-vehicle-fields"></div>
+              <footer class="topbar-actions" style="margin-top:14px;justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">Lưu xe mới</button>
+              </footer>
+            </form>
+          </dialog>
+          <script>
+            (() => {
+              const SKIP = new Set(['Section Break', 'Column Break', 'Tab Break', 'Table', 'HTML', 'Button', 'Fold', 'Heading']);
+              const dlg = document.getElementById('add-vehicle-dialog');
+              const box = document.getElementById('add-vehicle-fields');
+              document.getElementById('btn-add-vehicle')?.addEventListener('click', async () => {
+                box.innerHTML = '<p class="card-sub">Đang tải cấu trúc Vehicle từ ERPNext…</p>';
+                dlg.showModal();
+                try {
+                  const res = await fetch('/api/method/frappe.desk.form.load.getdoctype?doctype=Vehicle');
+                  const data = await res.json();
+                  const meta = (data.docs || []).find(d => d.name === 'Vehicle');
+                  const fields = (meta?.fields || []).filter(f => !SKIP.has(f.fieldtype) && !f.hidden && !f.read_only);
+                  box.innerHTML = fields.map(f => {
+                    const req = f.reqd ? 'required' : '';
+                    const lbl = f.label || f.fieldname;
+                    if (f.fieldtype === 'Select' && f.options) {
+                      const opts = f.options.split('\n').filter(Boolean).map(o => `<option value="${o}">${o}</option>`).join('');
+                      return `<label class="field">${lbl}<select class="select" name="${f.fieldname}" ${req}>${opts}</select></label>`;
+                    }
+                    if (f.fieldtype === 'Check') {
+                      return `<label class="field" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" name="${f.fieldname}"><span>${lbl}</span></label>`;
+                    }
+                    const type = f.fieldtype === 'Date' ? 'date' : (['Int', 'Float', 'Currency'].includes(f.fieldtype) ? 'number' : 'text');
+                    const step = f.fieldtype === 'Int' ? '1' : 'any';
+                    return `<label class="field">${lbl}<input class="input" name="${f.fieldname}" type="${type}" ${type === 'number' ? `step="${step}"` : ''} ${req}></label>`;
+                  }).join('') || '<p class="card-sub">Không có trường nhập liệu.</p>';
+                } catch {
+                  box.innerHTML = '<p class="card-sub" style="color:var(--danger);">Không tải được cấu trúc Vehicle.</p>';
+                }
+              });
+              document.getElementById('close-add-vehicle')?.addEventListener('click', () => dlg.close());
+              document.getElementById('add-vehicle-form')?.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const btn = this.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                try {
+                  const payload = Object.fromEntries(new FormData(this));
+                  payload.custom_max_payload_kg = Number(payload.custom_max_payload_kg);
+                  const res = await fetch('/api/resource/Vehicle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Frappe-CSRF-Token': document.getElementById('logout').dataset.token },
+                    body: JSON.stringify(payload)
+                  });
+                  const data = await res.json();
+                  if (!res.ok || data.exc) throw new Error(data.exception || 'Chưa lưu được xe mới.');
+                  dlg.close();
+                  window.dpToast ? dpToast('Đã thêm xe ' + payload.license_plate, 'success') : null;
+                  location.reload();
+                } catch (err) {
+                  window.dpToast ? dpToast(err.message, 'error') : alert(err.message);
+                  btn.disabled = false;
+                }
+              });
+            })();
+          </script>{% endif %}
+          {% elif create_quote or quote_name %}
+          {% from "dp_dispatch/templates/ui/sales.html" import quotation_form with context %}{{ quotation_form() }}
+          {% if order_url %}<a class="btn btn-primary" href="{{ order_url|e }}">{{ order_action|e }}</a>{% endif %}
+          {% elif view == 'sales' %}{% include "dp_dispatch/www/_quote_register.html" %}
+          {% elif view == 'index' %}{% include "dp_dispatch/www/_dashboard.html" %}
+          {% elif mapped_order %}{% include "dp_dispatch/www/_order_entry.html" %}
+          {% elif order %}{% from "dp_dispatch/templates/ui/orders.html" import order_form with context %}{{
+          order_form() }}
+          {% if can_confirm_order %}<form id="submit-saved-order"><button class="btn btn-primary"
+              data-name="{{ order.name|e }}" data-modified="{{ order.modified|e }}">Xác nhận đơn vận chuyển</button>
+            <p role="status"></p>
+          </form>
+          <script>
+            document.getElementById('submit-saved-order').onsubmit = async function (event) {
+              event.preventDefault();
+              const button = this.querySelector('button');
+              button.disabled = true;
+              try {
+                const response = await fetch('/api/method/dp_dispatch.www.logistics.submit_transport_order', { method: 'POST', headers: { 'X-Frappe-CSRF-Token': document.getElementById('logout').dataset.token }, body: new URLSearchParams(button.dataset) });
+                const result = await response.json();
+                if (!response.ok || !result.message) {
+                  let reason = 'ERPNext chưa xác nhận được đơn.';
+                  try { reason = JSON.parse(JSON.parse(result._server_messages)[0]).message || reason; } catch { }
+                  throw new Error(reason);
+                }
+                location.reload();
+              } catch (error) { window.dpToast ? dpToast(error.message, 'error') : (this.querySelector('p').textContent = error.message); button.disabled = false; }
+            };
+          </script>{% endif %}
+          {% else %}<section class="card">
+            <div class="card-header">
+              <form method="get"><input type="hidden" name="view" value="{{ view|e }}"><input type="hidden" name="stage"
+                  value="{{ stage|e }}"><input class="input" type="search" name="q" value="{{ search|e }}"
+                  placeholder="Tìm hồ sơ…" aria-label="Tìm hồ sơ"><button class="btn btn-sm">Tìm</button></form>
+              <div class="topbar-actions">{% for label,url in actions %}<a class="btn btn-sm" href="{{ url|e }}">{{
+                  label|e }}</a>{% endfor %}</div>
+            </div>
+            {% if tabs %}<nav id="quote-filters" aria-label="Trạng thái báo giá">{% for label,count,url,selected in tabs
+              %}<a href="{{ url|e }}" class="btn btn-sm {{ 'btn-primary' if selected else '' }}">{{ label|e }} · {{
+                count }}</a>{% endfor %}</nav>{% endif %}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>{% for label in columns %}<th>{{ label|e }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>{% for name,url,cells in records %}<tr>
+                    <td><a class="quote-code" href="{{ url|e }}">{{ name|e }}</a></td>{% for cell in cells %}<td>{{
+                      cell|e }}</td>{% endfor %}
+                  </tr>{% else %}<tr>
+                    <td colspan="{{ columns|length }}">Không có hồ sơ phù hợp.</td>
+                  </tr>{% endfor %}</tbody>
+              </table>
+            </div>
+            {% if back_url %}<a class="btn" href="{{ back_url|e }}">Trang trước</a>{% endif %}{% if more_url %}<a
+              class="btn" href="{{ more_url|e }}">Trang sau</a>{% endif %}
+          </section>{% endif %}
+        </main>
+      </div>
+    </div>
+<div id="dp-toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+window.dpToast = function(msg, type) {
+  const t = document.getElementById('dp-toast');
+  if (!t) return;
+  t.className = 'toast show ' + (type === 'error' ? 'toast-error' : 'toast-success');
+  t.innerHTML = '<span class="dot"></span><span>' + msg + '</span>';
+  clearTimeout(window.__dpToastTimer);
+  window.__dpToastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+};
+document.getElementById('logout').onclick = async function () {
+  this.disabled = true;
+  try {
+    const response = await fetch('/api/method/logout',{method:'POST',headers:{'X-Frappe-CSRF-Token':this.dataset.token}});
+    if (response.ok) { location.replace('/logistics'); return; }
+  } catch {}
+  this.disabled = false;
+  this.textContent = 'Thử đăng xuất lại';
+};
+</script>{% endif %}</body></html>

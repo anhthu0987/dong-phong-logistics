@@ -1,0 +1,190 @@
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const message = byId('ops-message');
+  const csrf = byId('logout').dataset.token;
+  async function post(method, body) {
+    const response = await fetch('/api/method/'+method,{method:'POST',headers:{'X-Frappe-CSRF-Token':csrf},body});
+    const result = await response.json();
+    if(!response.ok || result.exc) {
+      let reason = 'ERPNext chưa thực hiện được thao tác.';
+      try {reason=JSON.parse(JSON.parse(result._server_messages)[0]).message || reason;} catch {}
+      throw new Error(reason);
+    }
+    return result.message;
+  }
+  const waiting = byId('waiting-plan');
+  if (waiting) {
+    async function checkPlan() {
+      if (!document.hidden) {
+        try {
+          const row = await post('frappe.client.get_value', new URLSearchParams({
+            doctype:'Transport Plan', filters:JSON.stringify({name:waiting.dataset.name}), fieldname:'status'
+          }));
+          if (!row?.status) throw new Error();
+          if (!['Queued','Computing'].includes(row.status)) {
+            location.replace('?view=planning&selected='+encodeURIComponent(waiting.dataset.name));
+            return;
+          }
+          if (row.status !== waiting.dataset.status) {
+            waiting.dataset.status = row.status;
+            byId('waiting-title').textContent = row.status === 'Computing' ? 'Đang tính thứ tự lấy và giao' : 'Đang chờ đến lượt tính tuyến';
+          }
+          byId('waiting-note').textContent = 'Phương án sẽ tự hiển thị khi tính xong.';
+        } catch {
+          byId('waiting-note').textContent = 'Chưa lấy được trạng thái mới. Trang sẽ tự kiểm tra lại.';
+        }
+      }
+      window.setTimeout(checkPlan, 2500);
+    }
+    window.setTimeout(checkPlan, 1000);
+  }
+  async function refreshRoute() {
+    const route = byId('trip-route');
+    if (!route || route.dataset.active !== '1') return;
+    try {
+      if (!document.hidden) {
+        const update = await post('dp_dispatch.tracking.get_route_update', new URLSearchParams({delivery_trip:route.dataset.trip}));
+        if (update?.revision && update.revision !== route.dataset.version) {
+          const response = await fetch(location.href, {cache:'no-store'});
+          if (response.ok) {
+            const next = new DOMParser().parseFromString(await response.text(),'text/html').getElementById('trip-route');
+            if (next?.dataset.trip === route.dataset.trip) route.replaceWith(document.importNode(next,true));
+          }
+        }
+      }
+    } finally { window.setTimeout(() => refreshRoute().catch(() => {}),15000); }
+  }
+  window.setTimeout(() => refreshRoute().catch(() => {}),15000);
+  function submit(form, handler) {
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(form.dataset.busy) return;
+      if(!confirm((event.submitter?.textContent.trim() || 'Lưu')+'?')) return;
+      form.dataset.busy='1';
+      try {
+        await handler(event);
+      } catch(error) {
+        delete form.dataset.busy;
+        message.hidden=false;
+        message.textContent=error.message;
+        message.scrollIntoView({block:'center'});
+      }
+    });
+  }
+  document.querySelectorAll('.ops-action').forEach(form=>submit(form,async()=>{
+    await post(form.dataset.method,new URLSearchParams({...JSON.parse(form.dataset.args),...Object.fromEntries(new FormData(form))}));
+    location.reload();
+  }));
+  const load=byId('load-stop');
+  if(load) {
+    const show=()=>{
+      const capacity=Number(load.selectedOptions[0]?.dataset.capacity);
+      const pct=capacity?Math.round(Number(load.value)/capacity*100):null;
+      byId('load-value').textContent=load.value?load.value+' / '+capacity+' kg':'Chưa có tải theo điểm';
+      byId('cargo-percent').textContent=pct===null?'Chưa có phương án':pct+'%';
+      if(pct!==null) byId('cargo-bed').style.background='linear-gradient(90deg,#c1e4c6 '+pct+'%,#f7f8f6 '+pct+'%)';
+    };
+    load.onchange=show; show();
+  }
+  const autoPlan = byId('auto-plan');
+  if (autoPlan) submit(autoPlan, async () => {
+    const name = await post('dp_dispatch.www._operations.propose_batch', new URLSearchParams(new FormData(autoPlan)));
+    location.assign('?view=planning&selected=' + encodeURIComponent(name));
+  });
+  const plan=byId('plan-form');
+  if(plan) {
+    const container=byId('vehicles');
+    byId('add-vehicle').onclick=()=>container.append(byId('vehicle-row').content.cloneNode(true));
+    for (const pair of plan.querySelectorAll('.batch-pair')) {
+      byId('add-vehicle').click();
+      const row = container.lastElementChild;
+      row.querySelector('[name=vehicle]').value = pair.dataset.vehicle;
+      const driver = row.querySelector('[name=driver]');
+      driver.value = pair.dataset.driver;
+      driver.required = false;
+    }
+    submit(plan,async(event)=>{
+      const form=new FormData(plan);
+      const doc={batch:!plan.dataset.name,optimize:event.submitter?.value === "optimize",name:plan.dataset.name,modified:plan.dataset.modified,title:form.get('title'),company:form.get('company'),departure:form.get('departure')?.replace('T',' '),end_time:form.get('end_time')?.replace('T',' '),
+        orders:form.getAll('orders').map(delivery_order=>({delivery_order})),vehicles:[]};
+      for(const row of container.querySelectorAll('fieldset')) {
+        const vehicle={};
+        for(const input of row.querySelectorAll('[name]')) vehicle[input.name]=input.type==='checkbox'?Number(input.checked):input.value;
+        if (vehicle.driver) doc.vehicles.push(vehicle);
+      }
+      if (!doc.orders.length) throw new Error('Chọn ít nhất một đơn cần giao.');
+      if (!doc.vehicles.length) throw new Error('Chọn tài xế cho ít nhất một xe.');
+      const saved=await post('dp_dispatch.www._operations.save_plan',new URLSearchParams({data:JSON.stringify(doc)}));
+      location.assign('?view=planning&selected='+encodeURIComponent(saved));
+    });
+  }
+  const receipt=byId('receipt-form');
+  if(receipt) submit(receipt,async event=>{
+    const proof=byId('proof-upload').files[0];
+    if(proof) {
+      const upload=new FormData();upload.append('file',proof);upload.append('is_private','1');
+      const uploaded=await post('upload_file',upload);
+      receipt.elements.proof_file.value=uploaded.file_url;
+      byId('proof-upload').value='';
+    }
+    const fields={};
+    for(const input of receipt.querySelectorAll('[name]')) if(!input.closest('fieldset')) fields[input.name]=input.value;
+    const quantities={};
+    for(const group of receipt.querySelectorAll('fieldset')) quantities[group.dataset.ref]=Object.fromEntries([...group.querySelectorAll('input')].map(i=>[i.name,i.value]));
+    await post('dp_dispatch.www._operations.save_receipt',new URLSearchParams({...receipt.dataset,mode:event.submitter.value,fields:JSON.stringify(fields),quantities:JSON.stringify(quantities)}));
+    location.assign('?view=driver&selected='+encodeURIComponent(receipt.dataset.trip));
+  });
+  if(byId('trip-search')) {
+    const filter=()=>document.querySelectorAll('[data-alerts]').forEach(tile=>{
+      tile.hidden=!tile.textContent.toLocaleLowerCase('vi').includes(byId('trip-search').value.trim().toLocaleLowerCase('vi')) || !tile.dataset.alerts.includes(byId('alert-filter').value);
+    });
+    byId('trip-search').oninput=filter;byId('alert-filter').onchange=filter;
+  }
+  const map=byId('trip-map');
+  if(map) {
+    const points=JSON.parse(map.dataset.points)||[], current=JSON.parse(map.dataset.position);
+    if(current && (!points.length || points.at(-1).recorded_at!==current.recorded_at)) points.push(current);
+    const slider=byId('gps-slider'),svg=byId('gps-trace'),ns='http://www.w3.org/2000/svg';
+    const coords=p=>[(Number(p.longitude)-106.665)*14500,(10.817-Number(p.latitude))*14500];
+    const line=document.createElementNS(ns,'polyline');
+    line.setAttribute('points',points.map(p=>coords(p).join(',')).join(' '));
+    line.setAttribute('stroke','#278846');line.setAttribute('stroke-width','4');line.setAttribute('fill','none');svg.append(line);
+    const marker=document.createElementNS(ns,'circle');
+    marker.setAttribute('r','9');marker.setAttribute('fill','#188240');svg.append(marker);
+    slider.max=Math.max(0,points.length-1);slider.value=slider.max;slider.disabled=points.length<2;
+    function show(){
+      const point=points[slider.value];
+      if(!point){marker.remove();byId('gps-time').textContent='Chưa có GPS cho chuyến này.';return;}
+      const [x,y]=coords(point);marker.setAttribute('cx',x);marker.setAttribute('cy',y);
+      byId('gps-time').textContent=[point.recorded_at,point.latitude,point.longitude,x<0||x>1200||y<0||y>660?'Ngoài vùng bản đồ':''].filter(Boolean).join(' · ');
+    }
+    slider.oninput=show;show();
+    let polling=false;
+    const timer=setInterval(async()=>{
+      if(document.hidden || polling) return;
+      polling=true;
+      try {
+        const url='/api/method/dp_dispatch.dp_dispatch.api.gps_redis.get_live_positions?delivery_trip='+encodeURIComponent(map.dataset.trip);
+        const response=await fetch(url);
+        if(!response.ok) return;
+        const last=(await response.json()).message?.[0];
+        if(last?.lat==null || last.lng==null || last.time===points.at(-1)?.recorded_at) return;
+        const follow=!points.length || slider.value===slider.max;
+        points.push({latitude:last.lat,longitude:last.lng,recorded_at:last.time});
+        line.setAttribute('points',points.map(p=>coords(p).join(',')).join(' '));
+        slider.max=points.length-1;slider.disabled=points.length<2;
+        if(follow){slider.value=slider.max;show();}
+      } catch {byId('gps-time').textContent='Chưa cập nhật được GPS.';}
+      finally {polling=false;}
+    },15000);
+    window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+  }
+  if(byId('export-ledger')) byId('export-ledger').onclick=()=>{
+    function cell(value){const safe=/^[=+@\-\t\r]/.test(value)? "'"+value:value;return '"'+safe.replaceAll('"','""')+'"';}
+    const lines=[...byId('ledger').rows].map(row=>[...row.cells].map(c=>cell(c.textContent.trim())).join(','));
+    const url=URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='doi-soat-van-chuyen.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+})();
+</script>

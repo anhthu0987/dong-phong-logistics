@@ -1,0 +1,11 @@
+body {background:#f1f4f2}
+.driver-app {max-width:520px;min-height:100dvh;margin:auto;padding:20px 14px max(20px,env(safe-area-inset-bottom));color:#16241b}
+.mobile-heading {padding:4px 2px 15px}
+.mobile-heading span {font-size:12px;color:#526959;font-weight:600}
+.mobile-heading h1 {font-size:26px;letter-spacing:-.045em;margin:3px 0}
+.driver-workspace {box-shadow:0 4px 18px #1832270a}
+.driver-columns {display:grid;grid-template-columns:1fr;padding:14px;gap:16px}
+.driver-delivery {border:0;border-top:1px solid var(--border);padding:14px 0 0}
+.driver-app .btn {min-height:44px;white-space:normal;text-align:center}
+.driver-app .field-box {min-width:0}
+@media(max-width:360px){.driver-app {padding-inline:8px}.driver-columns {padding:10px}}

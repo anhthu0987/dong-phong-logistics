@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi" data-erp-view="index"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tài khoản · Đông Phong</title><link rel="stylesheet" href="assets/styles.css"></head>
+<body class="auth-shell">
+ <main class="card auth-card">
+<div class="auth-brand"><b>ĐP</b> Đông Phong Logistics</div>
+<h1 id="auth-title">Đăng nhập</h1>
+<form id="auth-form">
+<label id="name-field" hidden>Họ và tên<input class="input" name="fullname" maxlength="100" autocomplete="name"></label>
+<label>Email<input class="input" type="email" name="email" required autocomplete="username"></label>
+<label>Mật khẩu<input class="input" type="password" name="password" required autocomplete="current-password"></label>
+<label id="role-field" hidden>Vai trò<select class="select" name="role"></select></label>
+<p class="auth-error" role="alert" id="auth-error"></p>
+<button class="btn btn-primary" id="auth-submit">Đăng nhập</button></form>
+<button type="button" class="auth-switch" id="auth-switch">Chưa có tài khoản? Đăng ký</button>
+</main><script src="assets/portal.js"></script>
+<script src="assets/login.js"></script><template>
+{% macro login() %}
+<main class="card auth-card">
+<div class="auth-brand"><b>ĐP</b> Đông Phong Logistics</div>
+<h1 id="auth-title">Đăng nhập</h1>
+{% if password_login %}<form id="auth-form" method="post" action="/api/method/login">
+<label id="name-label" hidden>Họ và tên<input class="input" name="full_name" autocomplete="name"></label>
+<label id="user-label">Email hoặc tên đăng nhập<input class="input" name="usr" autocomplete="username" required autofocus></label>
+<label id="password-label">Mật khẩu<input class="input" type="password" name="pwd" autocomplete="current-password" required></label>
+<label id="otp-label" hidden>Mã xác thực<input class="input" name="otp" autocomplete="one-time-code" inputmode="numeric"></label>
+<p class="auth-error" id="auth-message" role="status"></p>
+<button class="btn btn-primary" id="auth-submit">Đăng nhập</button></form>
+<div><button class="auth-switch" data-mode="reset">Quên mật khẩu?</button></div>
+{% if allow_signup %}<div><button class="auth-switch" data-mode="signup">Chưa có tài khoản? Đăng ký</button></div>{% endif %}
+<div><button class="auth-switch" data-mode="login" hidden>Quay lại đăng nhập</button></div>
+<script>
+const form = document.getElementById('auth-form');
+const note = document.getElementById('auth-message');
+const submit = document.getElementById('auth-submit');
+let mode = 'login', challenge = '';
+function setMode(next) {
+  mode = next;
+  if (mode !== 'otp') challenge = '';
+  const title = {login:'Đăng nhập',signup:'Đăng ký',reset:'Gửi liên kết đặt lại mật khẩu',otp:'Xác thực đăng nhập'}[mode];
+  document.getElementById('auth-title').textContent = title;
+  submit.textContent = title;
+  for (const [id,visible] of [['user',mode !== 'otp'],['name',mode === 'signup'],['password',mode === 'login'],['otp',mode === 'otp']]) {
+    const label = document.getElementById(id + '-label');
+    label.hidden = !visible;
+    label.querySelector('input').disabled = !visible;
+    label.querySelector('input').required = visible;
+  }
+  form.elements.usr.type = mode === 'signup' ? 'email' : 'text';
+  form.elements.pwd.value = '';
+  form.elements.otp.value = '';
+  note.textContent = '';
+  document.querySelectorAll('[data-mode]').forEach(b => b.hidden = mode === 'login' ? b.dataset.mode === 'login' : b.dataset.mode !== 'login');
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+setMode('login');
+form.onsubmit = async event => {
+  event.preventDefault();
+  submit.disabled = true;
+  const requested = mode;
+  const routes = {login:'login',otp:'login',signup:'frappe.core.doctype.user.user.sign_up',reset:'frappe.core.doctype.user.user.reset_password'};
+  const user = form.elements.usr.value.trim();
+  const args = requested === 'signup' ? {email:user,full_name:form.elements.full_name.value,redirect_to:'/logistics'} :
+    requested === 'reset' ? {user} : requested === 'otp' ? {tmp_id:challenge,otp:form.elements.otp.value} : {usr:user,pwd:form.elements.pwd.value};
+  try {
+    const res = await fetch('/api/method/' + routes[requested],{method:'POST',credentials:'same-origin',body:new URLSearchParams(args)});
+    if (!res.ok) {
+      note.textContent = res.status === 429 ? 'Bạn đã thử nhiều lần. Vui lòng thử lại sau.' :
+        res.status === 401 ? 'Thông tin đăng nhập hoặc mã xác thực chưa đúng.' : 'ERPNext chưa thể xử lý yêu cầu. Vui lòng thử lại.';
+      return;
+    }
+    const data = await res.json();
+    if (requested === 'signup' || requested === 'reset') {
+      setMode('login');
+      note.textContent = 'Kiểm tra email để tiếp tục. Tài khoản nội bộ cần được quản trị cấp quyền.';
+    } else if (data.message === 'Logged In') location.reload();
+    else if (data.tmp_id) {challenge = data.tmp_id;setMode('otp');}
+    else if (data.message === 'Password Reset') note.textContent = 'ERPNext yêu cầu đổi mật khẩu. Hãy kiểm tra email.';
+    else note.textContent = 'Tài khoản chưa được cấp quyền truy cập nội bộ. Vui lòng liên hệ quản trị.';
+  } catch { note.textContent = 'Không kết nối được với ERPNext. Vui lòng thử lại.'; }
+  finally {submit.disabled = false;}
+};
+</script>
+{% else %}<p>Site đang dùng phương thức xác thực khác.</p><a class="btn" href="/login?redirect-to=%2Flogistics">Tiếp tục xác thực</a>{% endif %}
+</main>
+{% endmacro %}
+</template></body></html>

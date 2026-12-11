@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi" data-erp-view="driver"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#285c40"><title>Chuyến của tôi · Đông Phong</title><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="driver.css"></head>
+<body>
+ <main class="driver-app"><header class="mobile-heading"><span>Đông Phong Logistics</span><h1>Chuyến của tôi</h1></header><div class="driver-workspace"><!-- App Header -->
+          <div style="background:var(--primary);color:#fff;padding:10px 18px 16px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:12px;opacity:0.9;">Tài xế · Trần Quang Minh</div>
+              <div class="mono" style="font-weight:800;font-size:16px;">51D-386.72 · 300 kg</div>
+            </div>
+            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;"><span class="badge-dot"></span><span id="drv-status"></span></span>
+          </div>
+
+          <!-- App Body -->
+          <div class="driver-columns"><section class="driver-route">
+            <div class="field-box" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:11px;color:var(--muted);">Chuyến hiện tại</div>
+                <div class="mono" style="font-weight:700;">DP-TRIP-2026-00012</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px;color:var(--muted);">Tải trên xe</div>
+                <div class="mono" id="drv-load" style="font-weight:800;color:var(--primary);font-size:15px;">160 / 300 kg</div>
+              </div>
+            </div>
+
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">Lộ trình 4 điểm dừng</div>
+            <div class="field-box" style="opacity:0.75;display:flex;justify-content:space-between;"><span>1. Lấy · Đồng Khởi</span><span class="badge badge-green">Xong</span></div>
+            <div class="field-box" style="opacity:0.75;display:flex;justify-content:space-between;"><span>2. Giao · Bình Thạnh (600k)</span><span class="badge badge-green">Xong</span></div>
+            <div class="field-box" style="opacity:0.75;display:flex;justify-content:space-between;"><span>3. Lấy · Hai Bà Trưng</span><span class="badge badge-green">Xong</span></div>
+
+            </section><section class="driver-delivery"><h2 class="card-title">Xác nhận giao nhận</h2><div class="field-box" style="border:2px solid var(--primary);background:var(--primary-soft);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;font-weight:700;">
+                <span>4. Giao · Cây Điệp</span>
+                <span class="badge badge-blue" id="drv-tag">Điểm kế tiếp</span>
+              </div>
+              <div class="card-sub">Người nhận: Phạm Thu Hà · 8 kiện (160 kg) · Cước cần thu <strong class="mono">400.000 đ</strong></div>
+              <button class="btn btn-primary" id="drv-epod-btn" onclick="driverAction('delivered')">Xác nhận giao đủ 8 kiện và thu 400.000 đ</button>
+            </div>
+
+            <p id="drv-note" class="card-sub" aria-live="polite"></p>
+            <a id="drv-plan" class="btn" href="../planning.html">Mở kế hoạch vận chuyển</a>
+            <button id="drv-start" class="btn btn-primary" onclick="driverAction('started')">Bắt đầu chuyến</button>
+            <a id="drv-review" class="btn" href="../tracking.html">Mở màn hình duyệt của System Manager</a>
+            <button class="btn" id="drv-end-btn" disabled onclick="driverAction('requested')">Gửi yêu cầu kết thúc chuyến</button></section>
+          </div>
+
+          
+        </div>
+      </main>
+<script src="../assets/portal.js"></script>
+<script src="../assets/app.js"></script><script src="driver.js"></script></body></html>
